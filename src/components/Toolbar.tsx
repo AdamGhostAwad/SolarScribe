@@ -1,0 +1,518 @@
+/* Solarscribe · © 2026 AdamGhostAwad · All rights reserved · origin:baf465de7d920f28f0c0d3102176db859f57c8fa96c967d3d0974b7b27dadf46 */
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import { ActiveTool, FavoritePen, ShapeKind, ToolId } from '../types/solarscribe';
+import { SSMotion } from '../utils/motion';
+import { COLS, isShapeTool, SHAPES, SIZES, TOOLS } from '../utils/theme';
+import { AnimatedPresence } from './AnimatedPresence';
+import { ToolIcon } from './Icons';
+
+interface ToolbarProps {
+  activeTool: ActiveTool;
+  lastShape: ShapeKind;
+  color: string;
+  size: number;
+  shapeMenuOpen: boolean;
+  eraserModePart: boolean;
+  eraserSize: number;
+  favorites: (FavoritePen | null)[];
+  onSelectTool: (tool: ToolId) => void;
+  onSelectShape: (shape: ShapeKind) => void;
+  onSelectColor: (color: string) => void;
+  onOpenCustomColor: () => void;
+  onInsertImage: (file: File) => void;
+  onGroupSelected: () => void;
+  onSelectSize: (size: number) => void;
+  onUseFavorite: (index: number, shiftKey: boolean) => void;
+  onSaveFavorite: (index: number) => void;
+  onOpenPenSettings: () => void;
+  onSetEraserPart: (part: boolean) => void;
+  onSetEraserSize: (size: number) => void;
+}
+
+const ShapePickerPopup: React.FC<{
+  activeTool: ActiveTool;
+  exiting: boolean;
+  onExited: () => void;
+  onSelectShape: (k: ShapeKind) => void;
+}> = ({ activeTool, exiting, onExited, onSelectShape }) => {
+  const shapePopRef = useRef<HTMLDivElement>(null);
+
+  const onExitedRef = useRef(onExited);
+  onExitedRef.current = onExited;
+
+  useEffect(() => {
+    const el = shapePopRef.current;
+    if (!exiting) {
+      SSMotion.popIn(el, { y: 12, scale: 0.94, origin: 'bottom center', duration: 0.28 });
+    } else {
+      SSMotion.popOut(el, () => onExitedRef.current(), { y: 10, scale: 0.95, duration: 0.17 });
+    }
+  }, [exiting]);
+
+  return (
+    <div
+      className={`absolute z-20 bottom-[72px] max-md:bottom-[114px] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] ${
+        exiting ? 'pointer-events-none' : ''
+      }`}
+    >
+      <div
+        id="sp"
+        ref={shapePopRef}
+        role="dialog"
+        aria-label="Shapes"
+        className="ss-surface ss-anim grid grid-cols-5 gap-1 p-2 rounded-[24px]"
+      >
+        {SHAPES.map(([k, label], j) => {
+          const active = activeTool === k;
+          const shortcut = j < 10 ? String((j + 1) % 10) : '';
+          return (
+            <button
+              key={k}
+              type="button"
+              onClick={(e) => {
+                SSMotion.springTap(e.currentTarget);
+                onSelectShape(k);
+              }}
+              title={shortcut ? `${label} (${shortcut})` : label}
+              aria-label={label}
+              className={`ss-focus relative w-10 h-10 rounded-[15px] grid place-items-center transition-colors duration-150 cursor-pointer ${
+                active ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
+              }`}
+            >
+              <ToolIcon name={k} className="w-[18px] h-[18px]" />
+              {shortcut && (
+                <span
+                  className={`absolute right-1 bottom-0.5 text-[9px] ss-mono leading-none ${
+                    active ? 'text-white/85' : 'text-[var(--mu)]'
+                  }`}
+                >
+                  {shortcut}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const EraserOptionsPopup: React.FC<{
+  eraserModePart: boolean;
+  eraserSize: number;
+  exiting: boolean;
+  onExited: () => void;
+  onSetEraserPart: (part: boolean) => void;
+  onSetEraserSize: (size: number) => void;
+}> = ({ eraserModePart, eraserSize, exiting, onExited, onSetEraserPart, onSetEraserSize }) => {
+  const eraserPopRef = useRef<HTMLDivElement>(null);
+
+  const onExitedRef = useRef(onExited);
+  onExitedRef.current = onExited;
+
+  useEffect(() => {
+    const el = eraserPopRef.current;
+    if (!exiting) {
+      SSMotion.popIn(el, { y: 10, scale: 0.94, origin: 'bottom center', duration: 0.26 });
+    } else {
+      SSMotion.popOut(el, () => onExitedRef.current(), { y: 8, scale: 0.95, duration: 0.16 });
+    }
+  }, [exiting]);
+
+  return (
+    <div
+      className={`absolute z-20 bottom-[72px] max-md:bottom-[114px] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] ${
+        exiting ? 'pointer-events-none' : ''
+      }`}
+    >
+      <div
+        id="erp"
+        ref={eraserPopRef}
+        role="group"
+        aria-label="Eraser options"
+        className="ss-surface ss-anim flex items-center gap-1 p-1.5 rounded-full"
+      >
+        <button
+          type="button"
+          onClick={(e) => {
+            SSMotion.springTap(e.currentTarget);
+            onSetEraserPart(true);
+          }}
+          title="Erase only what the eraser touches (Shift+E)"
+          className={`ss-focus px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+            eraserModePart ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
+          }`}
+        >
+          Touched part
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            SSMotion.springTap(e.currentTarget);
+            onSetEraserPart(false);
+          }}
+          title="Delete the whole item you touch (Shift+E)"
+          className={`ss-focus px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+            !eraserModePart ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
+          }`}
+        >
+          Whole item
+        </button>
+        <div className="w-[1px] h-4 bg-[var(--bd)] mx-1 shrink-0" aria-hidden="true" />
+        <input
+          id="erz"
+          type="range"
+          min={4}
+          max={50}
+          value={eraserSize}
+          onChange={(e) => onSetEraserSize(Number(e.target.value))}
+          aria-label="Eraser size"
+          title="Eraser size ([ and ])"
+          className="w-[82px] mx-2 accent-[var(--ac)] cursor-pointer"
+        />
+      </div>
+    </div>
+  );
+};
+
+export const Toolbar: React.FC<ToolbarProps> = ({
+  activeTool,
+  lastShape,
+  color,
+  size,
+  shapeMenuOpen,
+  eraserModePart,
+  eraserSize,
+  favorites,
+  onSelectTool,
+  onSelectShape,
+  onSelectColor,
+  onOpenCustomColor,
+  onInsertImage,
+  onGroupSelected,
+  onSelectSize,
+  onUseFavorite,
+  onSaveFavorite,
+  onOpenPenSettings,
+  onSetEraserPart,
+  onSetEraserSize,
+}) => {
+  const imgInputRef = useRef<HTMLInputElement>(null);
+  const tb1Ref = useRef<HTMLDivElement>(null);
+  const toolPillRef = useRef<HTMLSpanElement>(null);
+  const toolMountedRef = useRef(false);
+  const holdTimerRef = useRef<number | null>(null);
+  const heldRef = useRef(false);
+
+  const isCustomColor = !(COLS as readonly string[]).includes(color);
+  const activeToolId: ToolId = isShapeTool(activeTool) ? 'shape' : activeTool;
+
+  useLayoutEffect(() => {
+    let raf = 0;
+    const syncPill = (immediate: boolean) => {
+      const container = tb1Ref.current;
+      const pill = toolPillRef.current;
+      if (!container || !pill) return;
+      const btn = container.querySelector(`[data-t="${activeToolId}"]`) as HTMLElement | null;
+      if (btn) SSMotion.slideIndicator(pill, btn, immediate);
+    };
+    syncPill(!toolMountedRef.current);
+    toolMountedRef.current = true;
+    const syncImmediateAfterLayout = () => {
+      window.cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(() => syncPill(true));
+    };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncImmediateAfterLayout) : null;
+    if (ro && tb1Ref.current) ro.observe(tb1Ref.current);
+    window.addEventListener('resize', syncImmediateAfterLayout);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('resize', syncImmediateAfterLayout);
+    };
+  }, [activeToolId]);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+    };
+  }, []);
+
+  return (
+    <>
+      <AnimatedPresence show={shapeMenuOpen}>
+        {({ exiting, finishExit }) => (
+          <ShapePickerPopup
+            activeTool={activeTool}
+            exiting={exiting}
+            onExited={finishExit}
+            onSelectShape={onSelectShape}
+          />
+        )}
+      </AnimatedPresence>
+
+      <AnimatedPresence show={activeTool === 'er'}>
+        {({ exiting, finishExit }) => (
+          <EraserOptionsPopup
+            eraserModePart={eraserModePart}
+            eraserSize={eraserSize}
+            exiting={exiting}
+            onExited={finishExit}
+            onSetEraserPart={onSetEraserPart}
+            onSetEraserSize={onSetEraserSize}
+          />
+        )}
+      </AnimatedPresence>
+
+      {/* Bottom Drafting Dock */}
+      <div
+        id="tb"
+        role="toolbar"
+        aria-label="Drawing tools"
+        className="ss-surface absolute z-20 bottom-3.5 left-1/2 -translate-x-1/2 md:rounded-full max-md:rounded-[28px] md:w-max md:max-w-[calc(100%-136px)] min-w-0 max-md:w-[calc(100%-16px)] max-md:max-w-none px-2.5 py-1.5 flex items-center max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:px-2 max-md:py-1.5 max-md:bottom-[max(8px,var(--sb))]"
+      >
+        {/* Group 1: Tools with GSAP sliding active indicator */}
+        <div
+          id="tb1"
+          ref={tb1Ref}
+          className="relative flex shrink-0 items-center gap-0.5 max-md:justify-around max-md:overflow-x-auto max-md:ss-no-scrollbar"
+        >
+          <span
+            ref={toolPillRef}
+            aria-hidden="true"
+            className="absolute top-0 left-0 rounded-full bg-[var(--ac)] pointer-events-none opacity-0"
+          />
+          {TOOLS.map(([k, label]) => {
+            const active = activeToolId === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                data-t={k}
+                onClick={(e) => {
+                  SSMotion.springTap(e.currentTarget);
+                  onSelectTool(k);
+                }}
+                title={label}
+                aria-label={label}
+                aria-pressed={active}
+                className={`ss-focus relative z-10 w-8 h-8 max-md:w-9 max-md:h-9 rounded-full grid place-items-center shrink-0 transition-colors duration-200 cursor-pointer ${
+                  active ? 'text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
+                }`}
+              >
+                <ToolIcon name={k === 'shape' ? lastShape : k} />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-2 shrink-0 max-md:hidden" aria-hidden="true" />
+
+        {/* Group 2: Colors, Objects, Sizes, Favorites & Pen Settings */}
+        <div
+          id="tb2"
+          className="flex min-w-0 flex-1 items-center max-md:flex-none max-md:w-full max-md:border-t max-md:border-[var(--bd)] max-md:pt-1.5 max-md:pb-1"
+        >
+          <div
+            id="tb2scroll"
+            className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto ss-no-scrollbar py-0.5"
+          >
+          {/* Ink swatches */}
+          <div className="flex items-center gap-1.5 pl-1.5 pr-1 py-0.5 shrink-0">
+            {COLS.map((c) => {
+              const active = color === c;
+              const bg = c === 'ink' ? 'linear-gradient(135deg,#1d1d1f 50%,#f5f5f7 50%)' : c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={(e) => {
+                    SSMotion.springTap(e.currentTarget);
+                    onSelectColor(c);
+                  }}
+                  aria-label={`Colour ${c}`}
+                  title={`Colour ${c}`}
+                  aria-pressed={active}
+                  style={{ background: bg }}
+                  className={`ss-focus w-[18px] h-[18px] max-md:w-5 max-md:h-5 rounded-full shrink-0 cursor-pointer transition-transform duration-200 ${
+                    active
+                      ? 'ss-color-selected scale-105'
+                      : 'shadow-[inset_0_0_0_1px_rgba(0,0,0,0.22)] hover:scale-110'
+                  }`}
+                />
+              );
+            })}
+
+            {/* Understated Custom Colour trigger */}
+            <button
+              type="button"
+              onClick={(e) => {
+                SSMotion.springTap(e.currentTarget);
+                onOpenCustomColor();
+              }}
+              title="Custom colour"
+              aria-label="Custom colour"
+              aria-pressed={isCustomColor}
+              className={`ss-focus relative w-[18px] h-[18px] max-md:w-5 max-md:h-5 rounded-full shrink-0 grid place-items-center cursor-pointer transition-transform duration-200 ${
+                isCustomColor
+                  ? 'ss-color-selected'
+                  : 'hover:scale-110'
+              }`}
+              style={{
+                background:
+                    'var(--brand-spectrum)',
+                padding: '2.5px',
+              }}
+            >
+              <span
+                className="w-full h-full rounded-full block border border-[var(--bd)]"
+                style={{ background: isCustomColor ? color : 'var(--cv)' }}
+              />
+            </button>
+          </div>
+
+          <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-1 shrink-0" aria-hidden="true" />
+
+          {/* Insert image & selection actions */}
+          <button
+            type="button"
+            onClick={() => imgInputRef.current?.click()}
+            title="Insert image · upload and resize"
+            aria-label="Insert image"
+            className="ss-focus w-8 h-8 rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer active:scale-95"
+          >
+            <ToolIcon name="image" />
+          </button>
+          <input
+            ref={imgInputRef}
+            id="imgfile"
+            type="file"
+            accept="image/*"
+            aria-label="Choose an image to insert"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) onInsertImage(f);
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={(e) => {
+              SSMotion.springTap(e.currentTarget);
+              onGroupSelected();
+            }}
+            title="Group selected items"
+            aria-label="Group selected items"
+            className="ss-focus h-8 px-2.5 rounded-full text-[12px] font-medium text-[var(--fg)] hover:bg-[var(--sel)] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            Group
+          </button>
+
+          <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-1 shrink-0" aria-hidden="true" />
+
+          {/* Stroke sizes */}
+          <div className="flex items-center gap-0.5 shrink-0">
+            {SIZES.map((s) => {
+              const active = size === s;
+              const dotPx = s * 1.4 + 3;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={(e) => {
+                    SSMotion.springTap(e.currentTarget);
+                    onSelectSize(s);
+                  }}
+                  title={`Size ${s}`}
+                  aria-label={`Size ${s}`}
+                  aria-pressed={active}
+                  className={`ss-focus w-8 h-8 rounded-full grid place-items-center shrink-0 transition-colors duration-200 cursor-pointer ${
+                    active
+                      ? 'bg-[color-mix(in_srgb,var(--ac)_18%,transparent)]'
+                      : 'hover:bg-[var(--sel)]/70'
+                  }`}
+                >
+                  <span
+                    className="rounded-full block transition-all duration-200"
+                    style={{
+                      width: `${dotPx}px`,
+                      height: `${dotPx}px`,
+                      background: active ? 'var(--ac)' : 'var(--fg)',
+                      opacity: active ? 1 : 0.45,
+                      transform: active ? 'scale(1.1)' : 'scale(1)',
+                    }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          </div>
+
+          {/* 4 Favourite Pen Slots */}
+          <div className="flex shrink-0 items-center gap-0.5 border-l border-[var(--bd)] pl-1 ml-1">
+            <div className="flex items-center gap-0.5 shrink-0">
+            {favorites.map((fav, idx) => (
+              <button
+                key={idx}
+                type="button"
+                title={`Favourite pen ${idx + 1}: tap to use, hold or Shift-click to save`}
+                aria-label={`Favourite pen ${idx + 1}: tap to use, hold to save the current pen`}
+                onPointerDown={() => {
+                  heldRef.current = false;
+                  holdTimerRef.current = window.setTimeout(() => {
+                    heldRef.current = true;
+                    onSaveFavorite(idx);
+                  }, 550);
+                }}
+                onPointerUp={() => {
+                  if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+                }}
+                onPointerLeave={() => {
+                  if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+                }}
+                onClick={(e) => {
+                  if (heldRef.current) return;
+                  SSMotion.springTap(e.currentTarget);
+                  onUseFavorite(idx, e.shiftKey);
+                }}
+                className="ss-focus w-8 h-8 rounded-full grid place-items-center hover:bg-[var(--sel)] transition-colors shrink-0 cursor-pointer"
+              >
+                {fav ? (
+                  <span
+                    className="w-3.5 h-3.5 rounded-full block border border-black/15 dark:border-white/20 transition-transform"
+                    style={{
+                      background: fav.c === 'ink' ? 'var(--fg)' : fav.c,
+                      opacity: fav.t === 'hl' ? 0.55 : 1,
+                    }}
+                  />
+                ) : (
+                  <span className="w-3.5 h-3.5 rounded-full bg-[var(--sel)] border border-[var(--bd)] grid place-items-center">
+                    <span className="w-1 h-1 rounded-full bg-[var(--mu)]/70" />
+                  </span>
+                )}
+              </button>
+            ))}
+            </div>
+
+            <button
+              id="pst"
+              type="button"
+              onClick={(e) => {
+                SSMotion.springTap(e.currentTarget);
+                onOpenPenSettings();
+              }}
+              title="Pen settings"
+              aria-label="Pen settings"
+              className="ss-focus w-8 h-8 rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer"
+            >
+              <ToolIcon name="sliders" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};

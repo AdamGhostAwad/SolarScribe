@@ -1,0 +1,62 @@
+SOLARSCRIBE PROPRIETARY LICENSE: ALL RIGHTS RESERVED
+
+Copyright (c) 2026 AdamGhostAwad (the "Owner"). All rights reserved.
+
+"Software" means everything in this repository and in every Solarscribe website, app, installer or
+release: source code, build output, scripts, designs, text, icons, logos and the name "Solarscribe".
+
+1. OWNERSHIP
+   The Software is the Owner's property. No license, express or implied, is granted except the
+   limited permissions in section 2. Making the source visible is not a grant of any right.
+
+2. WHAT THE OWNER PERMITS
+   The Owner permits you, as an individual end user and only for your own personal use:
+   (a) to read the source code on GitHub in order to look at it;
+   (b) to use the Solarscribe website at https://solarscribe.vercel.app (and any other address the
+       Owner publishes), and the unmodified apps the Owner publishes in the official GitHub releases.
+   These permissions are personal, non-transferable and non-exclusive, and the Owner may withdraw
+   them from anyone, at any time, for any reason, without notice.
+
+3. WHAT NEEDS THE OWNER'S WRITTEN PERMISSION
+   Without prior written permission signed or sent by the Owner, you must not:
+   (a) copy, clone, mirror, fork (other than the technical fork feature GitHub itself provides, which
+       gives no right to use the fork), download for reuse, or archive the Software;
+   (b) host, deploy, run, serve or make the Software available to anyone else, on any website,
+       server, store, device image or service, whether free or paid, and whether or not changed;
+   (c) modify, translate, adapt or create derivative works, or take any part of the Software into
+       another project;
+   (d) rebuild, repackage, sign or redistribute any app, installer or release;
+   (e) sell, rent, lend, sublicense or otherwise commercialise the Software;
+   (f) remove, disable, bypass, redirect or alter the analytics, notices, copyright or attribution
+       in the Software;
+   (g) use the Software, its code or its content to train, tune or evaluate any machine-learning
+       model, or scrape or bulk-collect it;
+   (h) reverse engineer or decompile it, except where the law allows that despite this clause;
+   (i) use the Solarscribe name, logo or icons (see TRADEMARKS.md).
+
+4. ANALYTICS
+   The Software measures its own usage. Running the Software anywhere other than where the Owner
+   runs it is prohibited by section 3(b). If the Owner ever gives written permission to run a copy,
+   that permission may require the copy to keep reporting to the Owner, and the copy must keep
+   doing so.
+
+5. GITHUB
+   GitHub's Terms of Service let others view and fork public repositories inside GitHub. That
+   platform feature does not license anyone to use the Software, and any fork is bound by this
+   license.
+
+6. THIRD-PARTY COMPONENTS
+   Open-source components included in the Software remain under their own licenses, listed in
+   THIRD-PARTY-NOTICES.md. This license does not change them.
+
+7. TERMINATION AND ENFORCEMENT
+   Any breach ends your permissions automatically. You must then stop using the Software and delete
+   every copy. The Owner may seek every remedy the law allows, including injunctions, and may send
+   takedown notices to hosts, stores and platforms that carry unauthorised copies.
+
+8. NO WARRANTY
+   The Software is provided "as is" without warranty of any kind. To the fullest extent the law
+   allows, the Owner is not liable for any loss or damage arising from it.
+
+9. PERMISSION REQUESTS
+   To ask for permission, contact the Owner through https://github.com/AdamGhostAwad

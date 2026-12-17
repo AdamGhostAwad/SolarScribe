@@ -1,0 +1,13 @@
+{
+  "appId": "app.solarscribe.mobile",
+  "appName": "Solarscribe",
+  "webDir": "dist",
+  "backgroundColor": "#f5f5f7",
+  "android": {
+    "appendUserAgent": "SolarscribeApp/2.0.0",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

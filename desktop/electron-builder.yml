@@ -1,0 +1,38 @@
+appId: app.solarscribe.desktop
+productName: Solarscribe
+copyright: © 2026 AdamGhostAwad
+directories:
+  output: release
+  buildResources: build
+files:
+  - main.cjs
+  - package.json
+  - app/**/*
+artifactName: Solarscribe-${version}-${os}-${arch}.${ext}
+publish: null
+win:
+  icon: build/icon.png
+  target:
+    - { target: nsis, arch: [x64] }
+    - { target: portable, arch: [x64] }
+nsis:
+  artifactName: Solarscribe-Setup-${version}-win-x64.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+portable:
+  artifactName: Solarscribe-Portable-${version}-win-x64.${ext}
+mac:
+  icon: build/icon.png
+  category: public.app-category.productivity
+  identity: null
+  target:
+    - { target: dmg, arch: [universal] }
+    - { target: zip, arch: [universal] }
+linux:
+  icon: build/icon.png
+  category: Office
+  maintainer: AdamGhostAwad <AdamGhostAwad@users.noreply.github.com>
+  synopsis: Handwriting notes
+  target: [AppImage, deb]

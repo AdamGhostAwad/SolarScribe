@@ -1,0 +1,1 @@
+["pdfjs/pdf.min.js","pdfjs/pdf.worker.min.js","tesseract/lang/ara.traineddata.gz","tesseract/lang/eng.traineddata.gz","tesseract/tesseract-core-lstm.wasm.js","tesseract/tesseract-core-simd-lstm.wasm.js","tesseract/tesseract.min.js","tesseract/worker.min.js"]

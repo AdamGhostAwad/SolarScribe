@@ -1,0 +1,6 @@
+{
+  "name": "Solarscribe",
+  "description": "Solarscribe is a fast handwriting and notes app for your browser. Infinite canvas, Apple Pencil support, smart ink, light and dark modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
