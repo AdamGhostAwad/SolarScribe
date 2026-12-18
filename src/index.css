@@ -247,6 +247,22 @@ textarea {
     fill 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
+.ss-skip {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 100000;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--ac);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ss-skip:focus {
+  top: 8px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

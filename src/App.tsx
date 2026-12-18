@@ -53,7 +53,9 @@ import { SSMotion } from './utils/motion';
 import { shortcutKey } from './utils/keys';
 import { SnapshotPool } from './utils/snapshots';
 import { Library } from './components/Library';
-import { isAndroidApp, shareBlob } from './platform/native';
+import { isAndroidApp, onOpenedFile, shareBlob, shareText } from './platform/native';
+import { packSolarscribe, SOLARSCRIBE_EXT, SOLARSCRIBE_MIME, unpackSolarscribe } from './utils/solarscribeFile';
+import { linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shareLink';
 import { importPdfFile, recognizeHandwriting } from './utils/recognition';
 import { autoWarmOffline, warmOffline } from './utils/offline';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
@@ -126,6 +128,7 @@ export default function App() {
   // Nothing may be saved until the stored notes have been read, or the demo notebooks could replace them.
   const hydratedRef = useRef(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [saveRev, setSaveRev] = useState(0);
 
   const [tool, setTool] = useState<ActiveTool>('pen');
@@ -1317,45 +1320,132 @@ export default function App() {
     flashStatus(`Exported ${activeBook.pages.length} PNGs`);
   }, [activeBook, flashStatus]);
 
+  const fileBase = (name: string) => (name || 'notebook').replace(/[^\p{L}\p{N}._ -]+/gu, '').trim().slice(0, 60) || 'notebook';
+
   const backupAll = useCallback(() => {
-    const blob = new Blob([JSON.stringify({ app: 'solarscribe', v: 1, at: Date.now(), data: stateRef.current })], {
-      type: 'application/json',
-    });
-    downloadBlob(blob, `solarscribe-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    const bytes = packSolarscribe(stateRef.current.books, { library: true, cur: stateRef.current.cur, title: 'Solarscribe backup' });
+    downloadBlob(new Blob([bytes as BlobPart], { type: SOLARSCRIBE_MIME }), `solarscribe-backup-${new Date().toISOString().slice(0, 10)}${SOLARSCRIBE_EXT}`);
     ssStore.markBackup();
     flashStatus('Backup downloaded');
   }, [flashStatus]);
 
+  /** Adds opened or shared notebooks next to the existing ones (nothing is ever overwritten) and opens the first. */
+  const importBooks = useCallback(
+    (bs: Notebook[], message: string) => {
+      bs.forEach(rollVisit);
+      undoRef.current = [];
+      redoRef.current = [];
+      setUndoCount(0);
+      setRedoCount(0);
+      clearSelection();
+      setState((prev) => {
+        const ids = new Set(prev.books.map((b) => b.id));
+        bs.forEach((b) => {
+          if (ids.has(b.id)) b.id = uid();
+          ids.add(b.id);
+        });
+        return { ...prev, books: [...prev.books, ...bs], cur: bs[0].id };
+      });
+      scheduleSave(false);
+      flashStatus(message);
+    },
+    [clearSelection, flashStatus, scheduleSave]
+  );
+
+  const openFileBytes = useCallback(
+    (bytes: Uint8Array) => {
+      try {
+        const { books } = unpackSolarscribe(bytes);
+        importBooks(books, books.length === 1 ? `Opened “${books[0].name || 'Untitled'}”` : `Opened ${books.length} notebooks`);
+      } catch (e) {
+        flashStatus((e as Error).message || 'Could not open this file');
+      }
+    },
+    [flashStatus, importBooks]
+  );
+
   const restoreBackup = useCallback(() => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,application/json';
+    input.accept = `${SOLARSCRIBE_EXT},.json,application/json,${SOLARSCRIBE_MIME}`;
     input.onchange = async () => {
-      try {
-        const f = input.files?.[0];
-        if (!f) return;
-        const j = JSON.parse(await f.text());
-        const d = j && (j.data || j);
-        if (!d || !Array.isArray(d.books)) throw new Error('invalid');
-          const bs: Notebook[] = d.books.map(cleanBook).filter((x: Notebook | null): x is Notebook => !!x);
-        if (!bs.length) throw new Error('empty');
-        bs.forEach(rollVisit);
-        setState((prev) => {
-          const ids = new Set(prev.books.map((b) => b.id));
-          bs.forEach((b: Notebook) => {
-            if (ids.has(b.id)) b.id = uid();
-            ids.add(b.id);
-          });
-          return { ...prev, books: [...prev.books, ...bs] };
-        });
-        scheduleSave(false);
-        flashStatus(`Restored ${bs.length} notebook(s)`);
-      } catch {
-        flashStatus('Not a valid backup file');
-      }
+      const f = input.files?.[0];
+      if (f) openFileBytes(new Uint8Array(await f.arrayBuffer()));
     };
     input.click();
-  }, [flashStatus, scheduleSave]);
+  }, [openFileBytes]);
+
+  const exportNotebookFile = useCallback(() => {
+    const book = stateRef.current.books.find((b) => b.id === stateRef.current.cur);
+    if (!book) return;
+    downloadBlob(new Blob([packSolarscribe([book]) as BlobPart], { type: SOLARSCRIBE_MIME }), `${fileBase(book.name)}${SOLARSCRIBE_EXT}`);
+    flashStatus('Notebook saved as a .solarscribe file');
+  }, [flashStatus]);
+
+  /** A link that holds the notebook itself (no server); big notebooks are shared as a file instead. */
+  const shareNotebook = useCallback(async () => {
+    const book = stateRef.current.books.find((b) => b.id === stateRef.current.cur);
+    if (!book) return;
+    try {
+      const link = await notebookToLink(book);
+      if (link) {
+        const r = await shareText(link, book.name || 'Solarscribe notebook');
+        if (r === 'copied') flashStatus('Link copied. Anyone who opens it can import this notebook');
+        else if (r === 'shared') flashStatus('Notebook link shared');
+        else if (r === 'failed') flashStatus('Could not share the link');
+        return;
+      }
+      const name = `${fileBase(book.name)}${SOLARSCRIBE_EXT}`;
+      const blob = new Blob([packSolarscribe([book]) as BlobPart], { type: SOLARSCRIBE_MIME });
+      if (isAndroidApp()) {
+        await shareBlob(blob, name);
+        return;
+      }
+      const file = new File([blob], name, { type: SOLARSCRIBE_MIME });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: book.name || 'Solarscribe notebook' });
+      else downloadBlob(blob, name);
+      flashStatus('Too big for a link, so it is shared as a file');
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') flashStatus('Could not share the notebook');
+    }
+  }, [flashStatus]);
+
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => {
+      setOnline(false);
+      showToast("You're offline. Your notes are still saved on this device.", undefined, undefined, 4000);
+    };
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, [showToast]);
+
+  // Files the system opens with Solarscribe, and notebooks arriving in a shared link
+  const openFileRef = useRef(openFileBytes);
+  openFileRef.current = openFileBytes;
+  useEffect(() => {
+    if (!hydrated) return;
+    const stop = onOpenedFile((f) => openFileRef.current(f.bytes));
+    const data = sharedDataFromHash(location.hash);
+    if (data) {
+      history.replaceState(null, '', location.pathname + location.search);
+      linkToNotebook(data)
+        .then((nb) =>
+          showToast(
+            `A shared notebook: “${nb.name || 'Untitled'}” (${nb.pages.length} ${nb.pages.length === 1 ? 'page' : 'pages'})`,
+            'Import',
+            () => importBooks([{ ...nb, id: uid() }], `Imported “${nb.name || 'Untitled'}”`),
+            0
+          )
+        )
+        .catch(() => flashStatus('This shared link could not be opened'));
+    }
+    return stop;
+  }, [hydrated, flashStatus, importBooks, showToast]);
 
   const sharePage = useCallback(async () => {
     try {
@@ -2065,8 +2155,10 @@ export default function App() {
       { label: 'Export as PNG', shortcut: '', run: exportPng },
       { label: 'Export as PDF', shortcut: '', run: exportPdf },
       { label: 'Export whole notebook as PDF', shortcut: '', run: exportWholePdf },
-      { label: 'Backup all notebooks', shortcut: '', run: backupAll },
-      { label: 'Restore from backup', shortcut: '', run: restoreBackup },
+      { label: 'Back up all notebooks', shortcut: '', run: backupAll },
+      { label: 'Open a notebook or backup file', shortcut: '', run: restoreBackup },
+      { label: 'Save notebook as a .solarscribe file', shortcut: '', run: exportNotebookFile },
+      { label: 'Share notebook link', shortcut: '', run: () => void shareNotebook() },
       { label: 'Pen settings (smoothing, eraser)', shortcut: '', run: () => setPenSettingsOpen((o) => !o) },
       { label: 'Keyboard shortcuts', shortcut: '?', run: () => setShortcutsOpen(true) },
       {
@@ -2085,6 +2177,8 @@ export default function App() {
       activePageIdx,
       addBlankPage,
       backupAll,
+      exportNotebookFile,
+      shareNotebook,
       clearSelection,
       copySelection,
       createNewBook,
@@ -2334,14 +2428,17 @@ export default function App() {
       items: [
         { label: 'All pages as one PDF', onClick: exportWholePdf },
         { label: 'All pages as separate PNGs', onClick: exportWholePng },
+        { label: 'Save notebook as a file', hint: SOLARSCRIBE_EXT, onClick: exportNotebookFile },
+        { label: 'Share notebook link', hint: 'no server', onClick: shareNotebook },
       ],
     },
     {
       title: 'Backup and restore',
       items: [
-        { label: 'Back up everything', hint: '.json', onClick: backupAll },
+        { label: 'Back up everything', hint: SOLARSCRIBE_EXT, onClick: backupAll },
         {
           label: ssStore.folder && !ssStore.folderOk ? 'Resume folder backup' : 'Auto-backup to a folder',
+          hint: 'try a Drive or iCloud folder',
           onClick: async () => {
             if (!ssStore.folderSupported) {
               flashStatus('Folder backup needs Chrome or Edge');
@@ -2350,13 +2447,14 @@ export default function App() {
             try {
               if (!(ssStore.folder && !ssStore.folderOk && (await ssStore.reconnectFolder()))) await ssStore.pickFolder();
               const ok = await ssStore.backupNow(JSON.stringify(stateRef.current));
-              flashStatus(ok ? 'Auto-backup enabled' : 'Could not write to folder');
+              if (ok) showToast('Auto-backup is on. Tip: choose a folder inside Google Drive, iCloud Drive, OneDrive or Dropbox and your notes sync between your devices.', undefined, undefined, 9000);
+              else flashStatus('Could not write to folder');
             } catch {
               // canceled
             }
           },
         },
-        { label: 'Restore from backup', onClick: restoreBackup },
+        { label: 'Open a notebook or backup file', hint: SOLARSCRIBE_EXT, onClick: restoreBackup },
       ],
     },
   ];
@@ -2406,6 +2504,16 @@ export default function App() {
 
   return (
     <div id="app" data-theme={theme} className="flex h-full w-full overflow-hidden bg-[var(--bg)] md:p-2.5">
+      <a
+        href="#c"
+        className="ss-skip"
+        onClick={(e) => {
+          e.preventDefault();
+          canvasRef.current?.focus();
+        }}
+      >
+        Skip to the canvas
+      </a>
       <Sidebar
         books={state.books}
         currentBookId={activeBook.id}
@@ -2437,7 +2545,7 @@ export default function App() {
       >
         <TopBar
           bookName={activeBook.name}
-          statusText={statusText}
+          statusText={online ? statusText : `${statusText} · Offline`}
           canUndo={undoCount > 0}
           canRedo={redoCount > 0}
           isDark={isDarkAppTheme(theme)}
@@ -2470,6 +2578,7 @@ export default function App() {
         <div className="relative h-full w-full overflow-hidden">
           <canvas
             id="c"
+            tabIndex={-1}
             ref={canvasRef}
             data-testid="whiteboard-canvas"
             onPointerDown={handleCanvasPointerDown}

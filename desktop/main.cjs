@@ -1,5 +1,5 @@
 /* Solarscribe desktop shell: loads the built web app from local files, with no browser interface. */
-const { app, BrowserWindow, Menu, protocol, net, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, session, shell, ipcMain } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -9,8 +9,8 @@ const UA = ` SolarscribeApp/${app.getVersion()}`;
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' data: blob:",
   "connect-src 'self' data: blob: https://inputtools.google.com",
   "worker-src 'self' blob:",
@@ -30,6 +30,31 @@ app.commandLine.appendSwitch('ozone-platform-hint', 'auto'); // Wayland when ava
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
+let rendererReady = false;
+const pendingFiles = [];
+const MAX_OPEN_BYTES = 400 * 1024 * 1024;
+
+// A .solarscribe file double-clicked in the file manager (Windows/Linux pass it as an argument, macOS as an event)
+const isNotebook = (p) => typeof p === 'string' && p.toLowerCase().endsWith('.solarscribe');
+function openNotebookFile(p) {
+  try {
+    if (fs.statSync(p).size > MAX_OPEN_BYTES) return;
+    const item = { name: path.basename(p), bytes: fs.readFileSync(p) };
+    if (rendererReady && win && !win.isDestroyed()) win.webContents.send('open-file', item);
+    else pendingFiles.push(item);
+  } catch {
+    /* unreadable file */
+  }
+}
+ipcMain.on('renderer-ready', () => {
+  rendererReady = true;
+  while (pendingFiles.length && win && !win.isDestroyed()) win.webContents.send('open-file', pendingFiles.shift());
+});
+process.argv.slice(1).filter(isNotebook).forEach(openNotebookFile);
+app.on('open-file', (e, p) => {
+  e.preventDefault();
+  if (isNotebook(p)) openNotebookFile(p);
+});
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 function loadBounds() {
   try {
@@ -59,6 +84,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
       spellcheck: false,
       backgroundThrottling: false,
     },
@@ -94,6 +120,10 @@ function createWindow() {
       e.preventDefault();
       if (/^https:\/\//.test(url)) shell.openExternal(url);
     }
+  });
+  rendererReady = false;
+  win.webContents.on('did-start-navigation', (_e, _u, _inPlace, isMain) => {
+    if (isMain) rendererReady = false; // the page reloads and announces itself again
   });
   win.loadURL('app://solarscribe/index.html');
 }
@@ -137,7 +167,8 @@ app.whenReady().then(() => {
     if (!BrowserWindow.getAllWindows().length) createWindow();
   });
 });
-app.on('second-instance', () => {
+app.on('second-instance', (_e, argv) => {
+  argv.slice(1).filter(isNotebook).forEach(openNotebookFile);
   if (win) {
     if (win.isMinimized()) win.restore();
     win.focus();

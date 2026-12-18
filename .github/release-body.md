@@ -1,3 +1,10 @@
+## What's new in 2.1
+
+- **`.solarscribe` files:** save a notebook (or everything) as one file, with pictures and PDFs stored properly instead of bloated text. Double-click a `.solarscribe` file in Windows, macOS, Linux or Android, or in the installed web app, and it opens in Solarscribe.
+- **Share without a server:** "Share notebook link" puts the whole notebook inside a link; opening it asks before adding it as a new notebook. Notebooks with pictures or PDFs are shared as a file instead.
+- **Fixes:** every text and handwriting font now ships inside the app (no Google Fonts), so they always look right and work offline. The Android icon now fills its whole shape.
+- **Polish:** About, Help and Privacy pages, an Offline note, a skip-to-canvas link, a tip for syncing through a Drive or iCloud folder, and readable text for search engines.
+
 ## What's new in 2.0
 
 - **Ink that feels real:** Smooth ink, Pencil and Marker pens that follow pressure and speed, tapered strokes, and predicted points so ink keeps up with the pen. Classic pen is still there (pen settings).

@@ -385,6 +385,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               {footerMessage}
             </div>
+            <nav aria-label="About Solarscribe" className="px-2 pt-0.5 flex gap-3 text-[11px] text-[var(--mu)]">
+              <a className="ss-focus underline-offset-2 hover:underline" href="about.html">About</a>
+              <a className="ss-focus underline-offset-2 hover:underline" href="help.html">Help</a>
+              <a className="ss-focus underline-offset-2 hover:underline" href="privacy.html">Privacy</a>
+            </nav>
           </div>
         </div>
       </aside>

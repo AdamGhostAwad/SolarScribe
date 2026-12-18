@@ -62,5 +62,15 @@
         }
       ]
     }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/vnd.solarscribe+zip": [
+          ".solarscribe"
+        ]
+      }
+    }
   ]
 }

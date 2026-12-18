@@ -26,8 +26,6 @@ const PRECACHE = [
 // Third-party static files that are safe to keep (fonts, pdf.js fallback, tesseract data).
 // Handwriting recognition (inputtools.google.com) is POST and is never touched.
 const CACHEABLE_HOSTS = [
-  'fonts.googleapis.com',
-  'fonts.gstatic.com',
   'cdnjs.cloudflare.com',
   'cdn.jsdelivr.net',
   'unpkg.com',
@@ -79,6 +77,10 @@ function isCacheable(res) {
 }
 
 // Pages: network first (always the newest version online), cached copy offline.
+function isStaticPage(req) {
+  return /\/(about|help|privacy)\.html$/.test(new URL(req.url).pathname);
+}
+
 async function pageRequest(req) {
   const cache = await caches.open(SHELL);
   try {
@@ -86,10 +88,11 @@ async function pageRequest(req) {
     const t = setTimeout(() => ctrl.abort(), 6000);
     const res = await fetch(req, { signal: ctrl.signal });
     clearTimeout(t);
-    if (res.ok) cache.put(HOME, res.clone());
+    // About / Help / Privacy are separate pages: keep them under their own address, never as the app shell.
+    if (res.ok) cache.put(isStaticPage(req) ? req : HOME, res.clone());
     return res;
   } catch (e) {
-    return (await cache.match(HOME)) || (await cache.match(rel('index.html'))) ||
+    return (isStaticPage(req) && (await cache.match(req))) || (await cache.match(HOME)) || (await cache.match(rel('index.html'))) ||
       new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
   }
 }

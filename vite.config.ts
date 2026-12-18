@@ -23,7 +23,7 @@ function finishBuild() {
 
       const assetsDir = path.resolve(dist, 'assets');
       const assets = fs.existsSync(assetsDir)
-        ? fs.readdirSync(assetsDir).filter((f) => /\.(js|css)$/.test(f)).sort().map((f) => `assets/${f}`)
+        ? fs.readdirSync(assetsDir).filter((f) => /\.(js|css|woff2)$/.test(f)).sort().map((f) => `assets/${f}`)
         : [];
       const version = crypto
         .createHash('sha256')
@@ -45,6 +45,7 @@ function finishBuild() {
 
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')).version) },
   plugins: [react(), tailwindcss(), finishBuild()],
   resolve: {
     alias: {

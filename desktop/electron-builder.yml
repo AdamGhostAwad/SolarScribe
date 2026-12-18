@@ -6,9 +6,16 @@ directories:
   buildResources: build
 files:
   - main.cjs
+  - preload.cjs
   - package.json
   - app/**/*
 artifactName: Solarscribe-${version}-${os}-${arch}.${ext}
+fileAssociations:
+  - ext: solarscribe
+    name: Solarscribe notebook
+    description: Solarscribe notebook
+    mimeType: application/vnd.solarscribe+zip
+    role: Editor
 publish: null
 win:
   icon: build/icon.png

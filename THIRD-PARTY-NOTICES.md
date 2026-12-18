@@ -19,3 +19,5 @@ Solarscribe itself is all rights reserved (see LICENSE). It includes the followi
 | Tesseract language data (eng, ara) | bundled in public/vendor/tesseract/lang | Apache-2.0 | offline text recognition |
 | Electron / Chromium | shipped inside the desktop apps | MIT, plus Chromium licenses (see LICENSES.chromium.html inside the app) | desktop app |
 | Android Open Source Project / AndroidX | shipped inside the Android app | Apache-2.0 | Android app |
+| fflate | bundled | MIT | .solarscribe files |
+| @fontsource packages (Plus Jakarta Sans, Inter, JetBrains Mono, Nunito, Cairo, Lora, Playfair Display, Permanent Marker, Caveat, Kalam, Indie Flower, Reenie Beanie, Homemade Apple, Patrick Hand, Covered By Your Grace, Shadows Into Light, Nanum Pen Script) | bundled | SIL Open Font License 1.1 (Apache-2.0 for some) | interface and text fonts |

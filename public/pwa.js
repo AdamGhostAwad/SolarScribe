@@ -2,11 +2,6 @@
 /* Solarscribe PWA loader: registers the service worker and keeps the
    browser's install prompt available. Touches nothing in the app itself. */
 (function () {
-  // The font stylesheet starts as media=print so it never blocks the first paint; switch it on here
-  // (an inline onload handler would be blocked by the Content-Security-Policy).
-  var swap = document.querySelectorAll('link[data-swap]');
-  for (var i = 0; i < swap.length; i++) swap[i].media = 'all';
-
   // The desktop and Android apps already contain every file, so they need no service worker.
   if (/SolarscribeApp/.test(navigator.userAgent)) {
     try {
