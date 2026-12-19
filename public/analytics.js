@@ -37,16 +37,18 @@
     var d = document.createElement('div');
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-label', 'Analytics choice');
-    d.style.cssText = 'position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99998;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;max-width:min(92vw,520px);padding:12px 14px;border-radius:16px;background:rgba(28,28,30,.95);color:#fff;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3)';
+    d.tabIndex = -1;
+    d.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (window.innerHeight < 700 ? '12px' : '108px') + ' + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-height:calc(100vh - 24px);overflow:auto;box-sizing:border-box;width:max-content;z-index:99998;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;max-width:min(92vw,520px);padding:12px 14px;border-radius:16px;background:rgba(28,28,30,.95);color:#fff;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3)';
     var t = document.createElement('span');
     t.textContent = 'Allow anonymous visit statistics? Your notes are never sent.';
     function btn(label, bg, color, val) {
       var b = document.createElement('button');
       b.textContent = label;
-      b.style.cssText = 'border:0;border-radius:10px;padding:8px 12px;background:' + bg + ';color:' + color + ';font:inherit;font-weight:600;cursor:pointer';
+      b.style.cssText = 'border:0;border-radius:10px;min-height:44px;padding:8px 14px;background:' + bg + ';color:' + color + ';font:inherit;font-weight:600;cursor:pointer';
       b.onclick = function () {
         try { localStorage.setItem(KEY, val); } catch (e) {}
         d.remove();
+        document.removeEventListener('keydown', esc);
         if (val === 'yes') startGA();
       };
       return b;
@@ -57,6 +59,8 @@
     more.style.cssText = 'color:#ffb27a;font-weight:600;text-decoration:underline';
     t.append(' ', more);
     d.append(t, btn('Allow', '#b95000', '#fff', 'yes'), btn('No thanks', 'transparent', '#aaa', 'no'));
+    function esc(e) { if (e.key === 'Escape') { d.remove(); document.removeEventListener('keydown', esc); } }
+    document.addEventListener('keydown', esc);
     document.body.appendChild(d);
   }
   // Show the question only once the app itself is on screen, never over the loading screen.

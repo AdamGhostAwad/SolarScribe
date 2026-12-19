@@ -43,7 +43,7 @@ After your first visit, Solarscribe opens with no internet. Drawing, shapes and 
 ## Your privacy
 
 - Notebooks are saved **only on your device**. There is no account and no server copy.
-- Handwriting-to-text sends only the strokes you convert to Google's recogniser, and only while you are online. Offline, it stays on your device.
+- Handwriting-to-text (English and Arabic, chosen in Settings) sends only the strokes you convert to Google's recogniser, and only in the default "online first" mode while you are online. Choose **On-device only** to keep everything on your device. PDF import can fall back to PDF.js from cdnjs if the bundled copy fails to load.
 - Visit statistics are optional: a cookie-free page-visit counter runs on Vercel, and Google Analytics loads **only if you tap Allow** (never when your browser sends Do Not Track or Global Privacy Control). Your notes are never sent to either. To change your answer, clear this site's data in your browser.
 - If you open Solarscribe in two tabs, the older tab stops saving so one tab can't overwrite the other.
 

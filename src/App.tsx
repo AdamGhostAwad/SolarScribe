@@ -57,7 +57,7 @@ import { createIntroNotebooks, createSeedState } from './utils/introNotebooks';
 import { isAndroidApp, onOpenedFile, shareBlob, shareText } from './platform/native';
 import { packSolarscribe, SOLARSCRIBE_EXT, SOLARSCRIBE_MIME, unpackSolarscribe } from './utils/solarscribeFile';
 import { linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shareLink';
-import { importPdfFile, recognizeHandwriting } from './utils/recognition';
+import { importPdfFile, recognizeHandwriting, resolveRecogLang } from './utils/recognition';
 import { autoWarmOffline, warmOffline } from './utils/offline';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
 import { newVisitTime, rollVisit } from './utils/visitTime';
@@ -1474,7 +1474,10 @@ export default function App() {
     autoConvertQueueRef.current = [];
     if (!pending.length) return;
     try {
-      const txt = await recognizeHandwriting(pending, page.items);
+      const txt = await recognizeHandwriting(pending, page.items, {
+        online: prefsRef.current.rm !== 0,
+        lang: resolveRecogLang(prefsRef.current.rl),
+      });
       const clean = txt.replace(/\s*\n\s*/g, ' ').trim();
       if (!clean) return;
       const u = ubb(pending);

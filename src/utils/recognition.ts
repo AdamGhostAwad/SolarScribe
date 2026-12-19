@@ -2,9 +2,19 @@
 import { CanvasItem, NotebookPage, StrokeItem } from '../types/solarscribe';
 import { groupLines, ubb } from './geometry';
 import { uid } from './storage';
-import { recognizeLocalLine } from './offline';
+import { recognizeLocalLine, RecogLang } from './offline';
 
-const LG = typeof navigator !== 'undefined' && /^ar/i.test(navigator.language) ? 'ar' : 'en';
+/** Resolves the saved language choice ('auto' follows the browser language, as before). */
+export function resolveRecogLang(rl: string | undefined): RecogLang {
+  if (rl === 'ar' || rl === 'en') return rl;
+  return typeof navigator !== 'undefined' && /^ar/i.test(navigator.language) ? 'ar' : 'en';
+}
+
+export interface RecogOptions {
+  /** false = on-device only: nothing is ever sent to Google. */
+  online: boolean;
+  lang: RecogLang;
+}
 const PDFJS_LOCAL = './vendor/pdfjs/pdf.min.js';
 const PDFJS_LOCAL_WORKER = './vendor/pdfjs/pdf.worker.min.js';
 const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -20,7 +30,7 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
-async function recognizeOnline(st: StrokeItem[], allItems: CanvasItem[]): Promise<string> {
+async function recognizeOnline(st: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
   const out: string[] = [];
   for (const ln of groupLines(st, allItems)) {
     // Each line gets its own 9 s allowance, so a long note does not time out as a whole.
@@ -71,7 +81,7 @@ async function recognizeOnline(st: StrokeItem[], allItems: CanvasItem[]): Promis
   return out.join('\n').trim();
 }
 
-async function recognizeNative(st: StrokeItem[], allItems: CanvasItem[]): Promise<string> {
+async function recognizeNative(st: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
   const nav = navigator as Navigator & {
     queryHandwritingRecognizerSupport?: (opts: { languages: string[] }) => Promise<{ languages?: boolean } | null>;
     createHandwritingRecognizer?: (opts: { languages: string[] }) => Promise<{
@@ -114,33 +124,34 @@ async function recognizeNative(st: StrokeItem[], allItems: CanvasItem[]): Promis
   }
 }
 
-export async function recognizeHandwriting(st: StrokeItem[], allItems: CanvasItem[]): Promise<string> {
-  if (navigator.onLine) {
+export async function recognizeHandwriting(st: StrokeItem[], allItems: CanvasItem[], opts: RecogOptions): Promise<string> {
+  const { online: allowOnline, lang } = opts;
+  if (allowOnline && navigator.onLine) {
     try {
-      const online = await recognizeOnline(st, allItems);
+      const online = await recognizeOnline(st, allItems, lang);
       if (online) return online;
     } catch {
       // fall through to native
     }
   }
   try {
-    const nat = await recognizeNative(st, allItems);
+    const nat = await recognizeNative(st, allItems, lang);
     if (nat) return nat;
   } catch {
     // ignore
   }
   try {
     const out: string[] = [];
-    for (const ln of groupLines(st, allItems)) out.push(await recognizeLocalLine(ln as StrokeItem[], ubb(ln) as [number, number, number, number]));
+    for (const ln of groupLines(st, allItems)) out.push(await recognizeLocalLine(ln as StrokeItem[], ubb(ln) as [number, number, number, number], lang));
     const local = out.join('\n').trim();
     if (local) return local;
   } catch {
     // ignore
   }
   throw new Error(
-    navigator.onLine
+    allowOnline && navigator.onLine
       ? 'Could not recognize handwriting from these strokes. You can edit the text below directly.'
-      : 'You are offline and your browser does not provide built-in handwriting recognition.'
+      : 'On-device recognition could not read these strokes. Download the offline tools in Settings, or allow online recognition.'
   );
 }
 

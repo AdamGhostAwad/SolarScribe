@@ -512,6 +512,32 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
             />
           </section>
 
+          <section aria-label="Handwriting recognition" className="flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">
+            <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Handwriting recognition</h3>
+            <Dropdown
+              label="Recognition language"
+              value={prefs.rl === 'ar' || prefs.rl === 'en' ? prefs.rl : 'auto'}
+              options={[
+                { value: 'auto', label: 'Follow browser language' },
+                { value: 'en', label: 'English' },
+                { value: 'ar', label: 'العربية (Arabic)' },
+              ]}
+              onChange={(v) => onUpdatePrefs({ rl: v as string })}
+            />
+            <Dropdown
+              label="Recognition mode"
+              value={prefs.rm === 0 ? 0 : 1}
+              options={[
+                { value: 1, label: 'Online first (sends ink to Google)' },
+                { value: 0, label: 'On-device only (nothing leaves this device)' },
+              ]}
+              onChange={(v) => onUpdatePrefs({ rm: v })}
+            />
+            <span className="text-[11.5px] text-[var(--mu)]">
+              Online mode sends only the strokes being converted, never the whole notebook, to Google Input Tools, and falls back to on-device reading if it fails.
+            </span>
+          </section>
+
           <section aria-label="Eraser" className="flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">
             <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Eraser</h3>
             <Dropdown

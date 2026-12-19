@@ -21,15 +21,27 @@
 <h2>Your notes</h2>
 <p>Notebooks are stored in your browser or app on your own device. There is no account and no Solarscribe server that receives notes. Nothing is uploaded when you draw, type, import or export.</p>
 <h2>Handwriting to text</h2>
-<p>If you use the <em>online</em> handwriting recognition, the strokes you ask it to convert are sent to Google's handwriting service to get the text back. Use the offline option to keep everything on your device.</p>
+<p>In <strong>Settings → Handwriting recognition</strong> you choose the language (English, Arabic, or follow your browser) and the mode:</p>
+<ul>
+<li><strong>Online first</strong> (the default): the strokes you ask it to convert are sent to Google's handwriting service (Google Input Tools) to get the text back, together with the language code and the size of the writing area. Only those strokes are sent, never the whole notebook. If the service fails or you are offline, Solarscribe falls back to on-device reading.</li>
+<li><strong>On-device only</strong>: nothing is sent to Google. Your browser's built-in handwriting recognition (where it exists) or the Tesseract reader bundled with Solarscribe runs on your device.</li>
+</ul>
+<p>This choice is separate from the visit-statistics question below.</p>
 <h2>Visit statistics (website only)</h2>
 <ul>
 <li>The website counts page visits with Vercel Web Analytics, which uses no cookies and keeps no personal profile.</li>
 <li>Google Analytics runs only if you tap <strong>Allow</strong> on the question the site asks, and never when your browser sends Do Not Track or Global Privacy Control. You can change your mind by clearing the site's data. It never receives your notes.</li>
 <li>The Windows, macOS, Linux and Android apps send no analytics at all.</li>
 </ul>
+<h2>Storage on your device</h2>
+<p>Notebooks live in your browser's IndexedDB, and settings (theme, pen and recognition choices, your analytics answer) in localStorage. Both stay on your device. Clearing the site's data deletes them, so export a backup of notebooks you care about.</p>
 <h2>Hosting and third parties</h2>
-<p>The website is hosted on Vercel, which keeps ordinary server logs. Fonts are part of the app, so no font service is contacted. The only other network request the app makes on its own is the online handwriting recognition above, when you use it.</p>
+<p>The website is hosted on Vercel, which keeps ordinary server logs. Fonts are part of the app, so no font service is contacted. Besides the optional services above, the app can make these requests on its own:</p>
+<ul>
+<li><strong>Google Input Tools</strong> (inputtools.google.com), only for online handwriting recognition as described above.</li>
+<li><strong>PDF.js from cdnjs.cloudflare.com</strong>, only as a fallback when importing a PDF if the copy bundled with Solarscribe cannot be loaded. Your PDF file itself is not uploaded.</li>
+<li><strong>Vercel Web Analytics and Google Analytics</strong> (website only), as described above.</li>
+</ul>
 <h2>Sharing</h2>
 <p>A shared notebook link contains the notebook itself in the part of the address after the <code>#</code>, which browsers do not send to servers. Anyone who has the link can read that notebook, so share it only with people you trust.</p>
 <h2>Questions</h2>

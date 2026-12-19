@@ -14,6 +14,14 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - The Android back button and on-screen keyboard behaviour in immersive mode have not been checked on a device.
 - The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
 
+## Audit follow-up (branch `audit-phase1`)
+
+Done, with typecheck, 51 unit tests and a production build passing: recognition language selector (English / Arabic / follow browser), **On-device only** mode that never contacts Google, both Tesseract language packs downloaded by "Download offline tools", privacy policy corrected (PDF.js CDN fallback, storage, recognition modes), unused CSP origin removed, analytics dialog sized for short screens.
+
+Not verified, needs a real browser and real handwriting: Google Arabic accuracy (`ar-t-i0-handwrit` is the language id the code now sends, but it could not be called from the build sandbox), Arabic vs Tesseract comparison, dialog overlap on 393x851 / 412x915 phones, RTL/mixed-text rendering of converted text.
+
+Still to do from the audit: landing page (`/welcome.html`), social preview image and metadata, accessibility pass, offline download progress/retry UI, backup reminder, service-worker update test.
+
 ## 1. Insert audio and video files *(new)*
 Put sound and video on the canvas next to the handwriting.
 
