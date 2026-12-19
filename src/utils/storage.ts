@@ -97,67 +97,6 @@ export function initPages(book: Notebook): void {
   }
 }
 
-export function createSeedState(zoomHint: string, cmdHint: string): SolarscribeState {
-  const welcome = mkNotebook('Welcome');
-  welcome.pages[0].view = { x: 96, y: 128, z: 1 };
-  welcome.pages[0].items = [
-    {
-      t: 't',
-      x: 0,
-      y: 0,
-      s: `Welcome to Solarscribe\nWrite with Apple Pencil, your finger, or a mouse.\nPinch or ${zoomHint}-scroll to zoom. Press ${cmdHint} for commands.\n\nTip: hold your pen still at the end of a line or circle and it snaps.\nOpen the sample notebooks in the sidebar for ideas.`,
-      c: 'ink',
-      z: 24,
-    },
-  ];
-  initPages(welcome);
-
-  const wave = (x0: number, y0: number, n: number, a: number, l: number): [number, number, number][] =>
-    Array.from({ length: n }, (_, i) => [x0 + (i * l) / n, y0 + Math.sin(i / 3) * a, 0.6]);
-
-  const study = mkNotebook('Study notes');
-  study.pages[0].view = { x: 96, y: 112, z: 1 };
-  study.pages[0].items = [
-    { t: 't', x: 0, y: 0, s: 'Biology: the cell', c: 'ink', z: 40 },
-    { t: 's', c: '#ff9f0a', w: 4, p: wave(0, 52, 40, 3, 300) },
-    {
-      t: 't',
-      x: 0,
-      y: 90,
-      s: '• Nucleus holds the DNA\n• Mitochondria make energy (ATP)\n• Membrane controls what enters',
-      c: 'ink',
-      z: 24,
-    },
-    { t: 's', c: '#ffd60a', w: 4, hl: true, p: wave(18, 125, 24, 1, 140) },
-    { t: 'h', k: 'ellipse', x: 380, y: 10, x2: 520, y2: 110, c: '#b95000', w: 3 },
-    { t: 't', x: 424, y: 48, s: 'cell', c: '#b95000', z: 22 },
-    { t: 'h', k: 'arrow', x: 330, y: 135, x2: 390, y2: 95, c: '#ff453a', w: 3 },
-  ];
-  initPages(study);
-
-  const sketch = mkNotebook('Sketch ideas');
-  sketch.pages[0].view = { x: 240, y: 180, z: 1 };
-  sketch.pages[0].items = [
-    { t: 'h', k: 'ellipse', x: 80, y: 60, x2: 160, y2: 140, c: '#ff9f0a', w: 4 },
-    ...Array.from({ length: 8 }, (_, i) => {
-      const a = (i * Math.PI) / 4;
-      return {
-        t: 'h' as const,
-        k: 'line' as const,
-        x: 120 + Math.cos(a) * 58,
-        y: 100 + Math.sin(a) * 58,
-        x2: 120 + Math.cos(a) * 88,
-        y2: 100 + Math.sin(a) * 88,
-        c: '#ff9f0a',
-        w: 4,
-      };
-    }),
-    { t: 't', x: -30, y: 215, s: 'Draw anything. Zoom forever.', c: 'ink', z: 26 },
-  ];
-  initPages(sketch);
-
-  return { books: [welcome, study, sketch], cur: welcome.id };
-}
 
 export function cleanBook(b: unknown): Notebook | null {
   const isObj = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object' && !Array.isArray(o);

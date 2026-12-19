@@ -1,3 +1,9 @@
+## What's new in 2.1.1
+
+- **A real introduction:** the old welcome pages are replaced by a six-page tour of every feature plus seven example notebooks (class notes, meeting notes, sketching, planner, maths, music). Existing users can add them from the command palette: "Add the tour and example notebooks".
+- **Pen settings:** rebuilt in sections, with menus and switches that match the rest of the app (the font menu previews each font). The text bar uses the same menus.
+- **Loading:** a branded loading screen instead of plain text on a white page; the analytics question now waits until the app is on screen.
+
 ## What's new in 2.1
 
 - **`.solarscribe` files:** save a notebook (or everything) as one file, with pictures and PDFs stored properly instead of bloated text. Double-click a `.solarscribe` file in Windows, macOS, Linux or Android, or in the installed web app, and it opens in Solarscribe.

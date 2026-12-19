@@ -1,4 +1,5 @@
 /* Solarscribe · © 2026 AdamGhostAwad · All rights reserved · origin:baf465de7d920f28f0c0d3102176db859f57c8fa96c967d3d0974b7b27dadf46 */
+import { Dropdown, Switch } from './Dropdown';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   CanvasItem,
@@ -374,7 +375,7 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
       const anchorRect = anchor.getBoundingClientRect();
       const mainRect = main.getBoundingClientRect();
       const toolbarRect = toolbar.getBoundingClientRect();
-      const panelWidth = Math.min(276, mainRect.width - 24);
+      const panelWidth = Math.min(312, mainRect.width - 24);
       const maxRight = Math.max(12, mainRect.width - panelWidth - 12);
       setPosition({
         right: Math.min(maxRight, Math.max(12, mainRect.right - anchorRect.left + 10)),
@@ -407,7 +408,7 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
     const el = panelRef.current;
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
-      if (el && !el.contains(t) && !t.closest('#pst')) onClose();
+      if (el && !el.contains(t) && !t.closest('#pst') && !t.closest('.ss-dd-list')) onClose();
     };
     const timer = window.setTimeout(() => window.addEventListener('pointerdown', onDown, true), 0);
     return () => {
@@ -423,7 +424,7 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
           ? { right: position.right, bottom: position.bottom }
           : { right: 12, bottom: 72, visibility: 'hidden' }
       }
-      className={`absolute z-30 w-[276px] max-w-[calc(100%-24px)] ${
+      className={`absolute z-30 w-[312px] max-w-[calc(100%-24px)] ${
         exiting ? 'pointer-events-none' : ''
       }`}
     >
@@ -432,146 +433,106 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
         ref={panelRef}
         role="dialog"
         aria-label="Pen settings"
-        className="ss-surface ss-anim w-full max-h-[min(60vh,420px)] overflow-y-auto ss-scroll rounded-[24px] p-3"
+        className="ss-surface ss-anim w-full max-h-[min(72vh,600px)] overflow-y-auto ss-scroll rounded-[24px] p-4"
       >
-        <div className="flex flex-col gap-2.5 text-[12.5px]">
-          <label className="flex flex-col gap-1.5 text-[var(--mu)] font-semibold text-[11.5px]">
-            <div className="flex justify-between">
-              <span>Ink smoothing</span>
-              <span className="ss-mono text-[var(--fg)]">{Math.round(prefs.sm * 100)}%</span>
+        <div className="flex flex-col gap-3 text-[13px]">
+          <section aria-label="Pen style" className="flex flex-col gap-1.5">
+            <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Pen style</h3>
+            <div role="radiogroup" aria-label="Pen style" className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  ['fn', 'Smooth ink'],
+                  ['ink', 'Classic'],
+                  ['pc', 'Pencil'],
+                  ['mk', 'Marker'],
+                ] as [string, string][]
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="radio"
+                  aria-checked={prefs.br === k}
+                  onClick={() => onUpdatePrefs({ br: k })}
+                  className={`ss-focus h-8 rounded-[10px] text-[12.5px] font-medium cursor-pointer ${
+                    prefs.br === k ? 'bg-[var(--ac)] text-white' : 'bg-[var(--sel)] text-[var(--fg)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(prefs.sm * 100)}
-              onChange={(e) => onUpdatePrefs({ sm: Number(e.target.value) / 100 })}
-              className="accent-[var(--ac)] cursor-pointer"
-            />
-          </label>
+            <label className="mt-1 flex flex-col gap-1 text-[var(--fg)] font-medium">
+              <span className="flex justify-between">
+                <span>Ink smoothing</span>
+                <span className="ss-mono text-[var(--mu)]">{Math.round(prefs.sm * 100)}%</span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(prefs.sm * 100)}
+                onChange={(e) => onUpdatePrefs({ sm: Number(e.target.value) / 100 })}
+                className="accent-[var(--ac)] cursor-pointer"
+              />
+            </label>
+          </section>
 
-          <label className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--bd)] text-[var(--fg)] font-medium cursor-pointer">
-            <span>Auto-shape</span>
-            <input
-              type="checkbox"
-              checked={!!prefs.as}
-              onChange={(e) => onUpdatePrefs({ as: e.target.checked ? 1 : 0 })}
-              className="accent-[var(--ac)] w-4 h-4 cursor-pointer"
-            />
-          </label>
-          <div role="radiogroup" aria-label="Pen style" className="flex flex-wrap gap-1 pb-1">
+          <section aria-label="While drawing" className="flex flex-col gap-2 pt-2 border-t border-[var(--bd)]">
+            <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">While drawing</h3>
             {(
               [
-                ['fn', 'Smooth ink'],
-                ['ink', 'Classic'],
-                ['pc', 'Pencil'],
-                ['mk', 'Marker'],
-              ] as [string, string][]
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={prefs.br === k}
-                onClick={() => onUpdatePrefs({ br: k })}
-                className={`ss-focus rounded-full px-3 py-1 text-[12px] font-medium cursor-pointer ${
-                  prefs.br === k ? 'bg-[var(--ac)] text-white' : 'bg-[var(--sel)] text-[var(--fg)]'
-                }`}
-              >
-                {label}
-              </button>
+                ['Auto-shape', 'Hold still to snap lines and circles', 'as', undefined],
+                ['Palm rejection', 'Ignore touches while the pen is near', 'pm', undefined],
+                ['Two-finger tap to undo', 'Three fingers to redo', 'tg', undefined],
+                ['Scribble to erase', 'Scratch over ink to remove it', 'sc', ['Scribble to erase on', 'Scribble to erase off']],
+                ['Auto-convert to text', 'Pause after writing', 'ac', ['Auto-convert on: pause after writing', 'Auto-convert off']],
+              ] as [string, string, 'as' | 'pm' | 'tg' | 'sc' | 'ac', string[] | undefined][]
+            ).map(([label, hint, key, msg]) => (
+              <div key={key} className="flex items-center justify-between gap-3">
+                <span className="flex flex-col leading-tight">
+                  <span className="font-medium text-[var(--fg)]">{label}</span>
+                  <span className="text-[11.5px] text-[var(--mu)]">{hint}</span>
+                </span>
+                <Switch
+                  label={label}
+                  checked={!!prefs[key]}
+                  onChange={(v) => onUpdatePrefs({ [key]: v ? 1 : 0 } as Partial<Prefs>, msg ? msg[v ? 0 : 1] : undefined)}
+                />
+              </div>
             ))}
-          </div>
-          <label className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--bd)] text-[var(--fg)] font-medium cursor-pointer">
-            <span>Palm rejection</span>
-            <input
-              type="checkbox"
-              checked={!!prefs.pm}
-              onChange={(e) => onUpdatePrefs({ pm: e.target.checked ? 1 : 0 })}
-              className="accent-[var(--ac)] w-4 h-4 cursor-pointer"
-            />
-          </label>
-          <label className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--bd)] text-[var(--fg)] font-medium cursor-pointer">
-            <span>Two-finger tap to undo</span>
-            <input
-              type="checkbox"
-              checked={!!prefs.tg}
-              onChange={(e) => onUpdatePrefs({ tg: e.target.checked ? 1 : 0 })}
-              className="accent-[var(--ac)] w-4 h-4 cursor-pointer"
-            />
-          </label>
+          </section>
 
-          <label className="flex items-center justify-between gap-2 text-[var(--fg)] font-medium cursor-pointer">
-            <span>Scribble to erase</span>
-            <input
-              type="checkbox"
-              checked={!!prefs.sc}
-              onChange={(e) =>
-                onUpdatePrefs(
-                  { sc: e.target.checked ? 1 : 0 },
-                  e.target.checked ? 'Scribble to erase on' : 'Scribble to erase off'
-                )
-              }
-              className="accent-[var(--ac)] w-4 h-4 cursor-pointer"
+          <section aria-label="Converted text" className="flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">
+            <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Converted text</h3>
+            <Dropdown
+              label="Converted-text font"
+              value={(prefs.af || 'indie') as string}
+              options={HANDWRITING_FONTS.map((k) => ({ value: k as string, label: FDL.find((f) => f[0] === k)?.[1] || k, fontFamily: FD[k] }))}
+              onChange={(v) => onUpdatePrefs({ af: v as FontKey })}
             />
-          </label>
+          </section>
 
-          <label className="flex items-center justify-between gap-2 text-[var(--fg)] font-medium cursor-pointer">
-            <span>Auto-convert to text</span>
-            <input
-              type="checkbox"
-              checked={!!prefs.ac}
-              onChange={(e) =>
-                onUpdatePrefs(
-                  { ac: e.target.checked ? 1 : 0 },
-                  e.target.checked ? 'Auto-convert on: pause after writing' : 'Auto-convert off'
-                )
-              }
-              className="accent-[var(--ac)] w-4 h-4 cursor-pointer"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 pt-1 border-t border-[var(--bd)] text-[var(--mu)] font-semibold text-[11.5px]">
-            <span>Converted-text font</span>
-            <select
-              value={prefs.af || 'indie'}
-              onChange={(e) => onUpdatePrefs({ af: e.target.value as FontKey })}
-              className="h-8 px-2.5 rounded-[15px] border border-[var(--bd)] bg-[var(--cv)] text-[var(--fg)] text-[12.5px] font-normal outline-none"
-            >
-              {HANDWRITING_FONTS.map((k) => {
-                const found = FDL.find((f) => f[0] === k);
-                return (
-                  <option key={k} value={k}>
-                    {found ? found[1] : k}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-[var(--mu)] font-semibold text-[11.5px]">
-            <span>Eraser mode</span>
-            <select
+          <section aria-label="Eraser" className="flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">
+            <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Eraser</h3>
+            <Dropdown
+              label="Eraser mode"
               value={prefs.em ? 1 : 0}
-              onChange={(e) => onUpdatePrefs({ em: Number(e.target.value) })}
-              className="h-8 px-2.5 rounded-[15px] border border-[var(--bd)] bg-[var(--cv)] text-[var(--fg)] text-[12.5px] font-normal outline-none"
-            >
-              <option value={0}>Delete the whole item</option>
-              <option value={1}>Erase only the part I touch</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-[var(--mu)] font-semibold text-[11.5px]">
-            <span>Eraser target</span>
-            <select
+              options={[
+                { value: 0, label: 'Delete the whole item' },
+                { value: 1, label: 'Erase only the part I touch' },
+              ]}
+              onChange={(v) => onUpdatePrefs({ em: v })}
+            />
+            <Dropdown
+              label="Eraser target"
               value={prefs.eh ? 1 : 0}
-              onChange={(e) => onUpdatePrefs({ eh: Number(e.target.value) })}
-              className="h-8 px-2.5 rounded-[15px] border border-[var(--bd)] bg-[var(--cv)] text-[var(--fg)] text-[12.5px] font-normal outline-none"
-            >
-              <option value={0}>All strokes</option>
-              <option value={1}>Highlighter only</option>
-            </select>
-          </label>
+              options={[
+                { value: 0, label: 'All strokes' },
+                { value: 1, label: 'Highlighter only' },
+              ]}
+              onChange={(v) => onUpdatePrefs({ eh: v })}
+            />
+          </section>
         </div>
       </div>
     </div>

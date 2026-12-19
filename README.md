@@ -91,6 +91,10 @@ Planned next:
 
 - **Menu animations that grow out of their button.** For example, the pen settings menu will open from the bottom toolbar's pen-settings button (and close back into it), instead of just fading in. The same idea for the other menus, anchored to the button that opened them.
 
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for what is shipped and what is planned, including audio and video.
+
 ## License
 
 Solarscribe is **all rights reserved**. The source is visible on GitHub so it can be read, but nobody may copy, fork for use, host, modify, redistribute or run it without the author's written permission. People may use the official website and the official apps for themselves. See [LICENSE](LICENSE) and [TRADEMARKS.md](TRADEMARKS.md). Third-party components keep their own licenses ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).

@@ -51,8 +51,22 @@
       };
       return b;
     }
+    var more = document.createElement('a');
+    more.href = 'privacy.html';
+    more.textContent = 'Details';
+    more.style.cssText = 'color:#ffb27a;font-weight:600;text-decoration:underline';
+    t.append(' ', more);
     d.append(t, btn('Allow', '#b95000', '#fff', 'yes'), btn('No thanks', 'transparent', '#aaa', 'no'));
     document.body.appendChild(d);
   }
-  if (document.body) ask(); else document.addEventListener('DOMContentLoaded', ask);
+  // Show the question only once the app itself is on screen, never over the loading screen.
+  function whenReady(fn) {
+    var tries = 0;
+    (function check() {
+      if (document.getElementById('app') || ++tries > 60) setTimeout(fn, 800);
+      else setTimeout(check, 250);
+    })();
+  }
+  if (document.body) whenReady(ask);
+  else document.addEventListener('DOMContentLoaded', function () { whenReady(ask); });
 })();

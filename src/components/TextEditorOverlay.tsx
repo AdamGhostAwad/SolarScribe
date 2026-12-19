@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FontKey, TextItem, ViewState } from '../types/solarscribe';
 import { SSMotion } from '../utils/motion';
 import { FD, FDL, resolveInkColor } from '../utils/theme';
+import { Dropdown } from './Dropdown';
 
 interface TextEditorOverlayProps {
   item: TextItem;
@@ -103,33 +104,21 @@ export const TextEditorOverlay: React.FC<TextEditorOverlayProps> = ({
         onMouseDown={(e) => e.preventDefault()}
         className="ss-surface absolute z-30 h-[38px] px-2 rounded-full flex items-center gap-1"
       >
-        <select
-          aria-label="Font style"
-          title="Font style"
-          value={font}
-          onChange={(e) => setFont(e.target.value as FontKey)}
-          className="h-7 px-2 rounded-full bg-transparent text-[var(--fg)] text-[12px] font-medium outline-none cursor-pointer hover:bg-[var(--sel)]"
-        >
-          {FDL.map(([k, label]) => (
-            <option key={k} value={k} className="bg-[var(--cv)] text-[var(--fg)]">
-              {label}
-            </option>
-          ))}
-        </select>
+        <Dropdown
+          variant="pill"
+          label="Font style"
+          value={font as string}
+          options={FDL.map(([k, label]) => ({ value: k as string, label, fontFamily: FD[k] }))}
+          onChange={(v) => setFont(v as FontKey)}
+        />
 
-        <select
-          aria-label="Font size"
-          title="Font size"
+        <Dropdown
+          variant="pill"
+          label="Font size"
           value={fontSize}
-          onChange={(e) => setFontSize(Number(e.target.value))}
-          className="h-7 px-1.5 rounded-full bg-transparent text-[var(--fg)] text-[12px] ss-mono outline-none cursor-pointer hover:bg-[var(--sel)]"
-        >
-          {FONT_SIZES.map((n) => (
-            <option key={n} value={n} className="bg-[var(--cv)] text-[var(--fg)]">
-              {n} px
-            </option>
-          ))}
-        </select>
+          options={FONT_SIZES.map((n) => ({ value: n, label: `${n} px` }))}
+          onChange={(v) => setFontSize(v)}
+        />
 
         <div className="w-[1px] h-4 bg-[var(--bd)] mx-0.5" aria-hidden="true" />
 

@@ -53,6 +53,7 @@ import { SSMotion } from './utils/motion';
 import { shortcutKey } from './utils/keys';
 import { SnapshotPool } from './utils/snapshots';
 import { Library } from './components/Library';
+import { createIntroNotebooks, createSeedState } from './utils/introNotebooks';
 import { isAndroidApp, onOpenedFile, shareBlob, shareText } from './platform/native';
 import { packSolarscribe, SOLARSCRIBE_EXT, SOLARSCRIBE_MIME, unpackSolarscribe } from './utils/solarscribeFile';
 import { linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shareLink';
@@ -62,7 +63,6 @@ import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
 import { newVisitTime, rollVisit } from './utils/visitTime';
 import {
   cleanBook,
-  createSeedState,
   initPages,
   loadPrefs,
   mkNotebook,
@@ -2115,6 +2115,7 @@ export default function App() {
     () => [
       { label: 'New notebook', shortcut: '', run: createNewBook },
       { label: 'Open library', shortcut: 'L', run: () => setLibraryOpen(true) },
+      { label: 'Add the tour and example notebooks', shortcut: '', run: () => importBooks(createIntroNotebooks(zm, kk('K'), window.innerWidth, window.innerHeight), 'Added the tour and example notebooks') },
       { label: 'Add notebook page', shortcut: '', run: addBlankPage },
       { label: 'Move page earlier', shortcut: '', run: () => reorderPage(activePageIdx, activePageIdx - 1) },
       { label: 'Move page later', shortcut: '', run: () => reorderPage(activePageIdx, activePageIdx + 1) },
@@ -2178,6 +2179,7 @@ export default function App() {
       addBlankPage,
       backupAll,
       exportNotebookFile,
+      importBooks,
       shareNotebook,
       clearSelection,
       copySelection,
