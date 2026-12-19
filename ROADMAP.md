@@ -7,6 +7,13 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+## Known issues (to fix)
+- **Windows theme is broken** (reported). Not reproduced yet. To investigate: the Windows app and the website on Windows, light and dark, "follow the system" mode, high-contrast mode, the title bar and window frame, and the installer. The Windows builds are made by CI and have only been smoke-tested on Linux, so this needs a real Windows 11 run.
+- Opening `.solarscribe` files from the Android file manager, and the installed web app's file handler, are untested on real devices.
+- Shared links open in the website even from the apps; the apps do not yet catch Solarscribe links.
+- The Android back button and on-screen keyboard behaviour in immersive mode have not been checked on a device.
+- The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
+
 ## 1. Insert audio and video files *(new)*
 Put sound and video on the canvas next to the handwriting.
 
@@ -54,7 +61,36 @@ Put sound and video on the canvas next to the handwriting.
 - Name disambiguation: "not affiliated with any solar company" is on the site; consider a distinct domain or name, a Wikidata entry, and alerts for misattribution.
 - Handwriting search across notebooks (needs a reliable on-device recognizer first).
 
+## 8. More ideas that were planned or fit the product
+**Writing and drawing**
+- Pencil tilt shading and pressure-curve calibration; pen button and eraser-end support; a left-handed mode for palm rejection.
+- Ruler, set square and protractor; straight-edge for lines.
+- Sticky notes, text boxes that wrap and resize, and math recognition.
+- More paper: Cornell, planner, habit tracker, calligraphy guides, with a page-size choice (A4, Letter, square, slides).
+- Drag and drop files onto the canvas, paste images from the clipboard, and copy text out of converted handwriting.
+
+**Library and files**
+- Folders, tags and notebook cover colours; sort by recent; a "recent pages" strip.
+- Export every notebook as a ZIP of PDFs; Markdown export of typed text; print styles.
+- Receive files from other apps (share target on the web and Android; "Open with" for PDFs and images).
+- Open Solarscribe links in the installed apps (Android App Links, desktop protocol handler).
+
+**Apps**
+- Android: themed monochrome icon, splash screen, share-target, back-button handling; Windows ARM and Linux ARM builds; macOS notarization; automatic updates from GitHub Releases.
+- Settings page in one place: theme, default pen and paper, language, backup reminders, analytics choice.
+- Interface translations and right-to-left layout (recognition already supports Arabic).
+- High-contrast and colour-blind-friendly palettes; text size setting.
+
+**Performance and engineering**
+- Store each page as its own record (and pictures as blobs) so large notebooks open and save faster; move heavy drawing and recognition off the main thread.
+- Subset fonts and load handwriting fonts only when picked (they are all bundled and precached today, about 0.9 MB).
+- Put the real-browser test suite (boot, persistence, PDF, offline, gestures, menus, files, share links, loading screen) into the repository and CI, plus a Windows and macOS smoke test.
+- Dependabot and a security audit step in CI; a `SECURITY.md`, issue templates and a changelog.
+- A stricter Content-Security-Policy review and a check of every network request the apps make.
+
 ## Decisions needed from the owner
 1. Google OAuth client ID (item 2).
 2. Code-signing budget (item 7).
 3. Whether to keep the name Solarscribe.
+4. What exactly looks wrong with the Windows theme (which app or page, and light or dark).
+5. Whether this roadmap should stay public in the repository.
