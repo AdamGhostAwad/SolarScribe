@@ -103,13 +103,19 @@ export function warmOffline(msg?: (t: string) => void): Promise<boolean> {
     }
     msg?.('Downloading offline tools…');
     let failed = 0;
+    let done = 0;
     const get = async (u: string) => {
-      try {
-        const r = await fetch(u);
-        if (!r.ok) throw new Error(String(r.status));
-        await r.arrayBuffer();
-      } catch {
-        failed++;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch(u);
+          if (!r.ok) throw new Error(String(r.status));
+          await r.arrayBuffer();
+          done++;
+          msg?.(`Downloading offline tools (${done}/${urls.length})…`);
+          return;
+        } catch {
+          if (attempt === 1) failed++;
+        }
       }
     };
     const urls = ['vendor/pdfjs/pdf.min.js', 'vendor/pdfjs/pdf.worker.min.js', 'vendor/tesseract/tesseract.min.js', 'vendor/tesseract/worker.min.js',

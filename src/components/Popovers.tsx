@@ -978,6 +978,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             <button
               type="button"
               onClick={() => onChangeTextSize(-4)}
+              aria-label="Decrease text size"
               className="px-2.5 py-1 rounded-[15px] bg-[var(--sel)] text-[12px] font-medium cursor-pointer"
             >
               A−
@@ -986,6 +987,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             <button
               type="button"
               onClick={() => onChangeTextSize(4)}
+              aria-label="Increase text size"
               className="px-2.5 py-1 rounded-[15px] bg-[var(--sel)] text-[12px] font-medium cursor-pointer"
             >
               A+

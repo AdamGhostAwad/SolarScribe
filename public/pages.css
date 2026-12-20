@@ -1,13 +1,13 @@
 /* Solarscribe · © 2026 AdamGhostAwad · All rights reserved */
 :root{color-scheme:light dark;--bg:#f5f5f7;--fg:#1d1d1f;--mu:#6e6e73;--ac:#b95000;--card:#fff;--bd:#d8d8de}
-@media(prefers-color-scheme:dark){:root{--bg:#0b0b0d;--fg:#f2f2f4;--mu:#a1a1a8;--ac:#ff9a4d;--card:#161618;--bd:#2c2c31}}
+@media(prefers-color-scheme:dark){:root{--on:#1a0d00;--bg:#0b0b0d;--fg:#f2f2f4;--mu:#a1a1a8;--ac:#ff9a4d;--card:#161618;--bd:#2c2c31}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:46rem;margin:0 auto;padding:max(1.5rem,env(safe-area-inset-top)) 1.25rem 4rem}
 a{color:var(--ac)}a:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:4px}
 h1{font-size:2rem;line-height:1.2;margin:.4em 0 .3em}h2{font-size:1.25rem;margin:2em 0 .4em}
 .top{display:flex;align-items:center;gap:.75rem;padding:.5rem 0}.top img{width:40px;height:40px;border-radius:10px}
-.top a.back{margin-left:auto;font-weight:600;text-decoration:none;background:var(--ac);color:#fff;padding:.45rem .9rem;border-radius:999px}
+.top a.back{margin-left:auto;font-weight:600;text-decoration:none;background:var(--ac);color:var(--on,#fff);padding:.45rem .9rem;border-radius:999px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:1rem 1.25rem;margin:1rem 0}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--bd);vertical-align:top}
 kbd{font:inherit;font-size:.85em;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:.05em .4em}

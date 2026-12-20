@@ -1,0 +1,10 @@
+/* Solarscribe landing page */
+.hero{padding:2rem 0 1rem}.hero h1{font-size:clamp(2rem,6vw,3rem);letter-spacing:-.02em}
+.hero p{font-size:1.15rem;max-width:36rem}.cta{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.25rem 0}
+.btn{display:inline-block;font-weight:600;text-decoration:none;padding:.7rem 1.3rem;border-radius:999px;border:1px solid var(--ac);color:var(--ac);min-height:44px}
+.btn.pri{background:var(--ac);color:var(--on,#fff)}
+.shot{width:100%;height:auto;border:1px solid var(--bd);border-radius:14px;display:block}
+.grid{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));margin:1rem 0}
+.grid .card{margin:0}.grid h3{margin:0 0 .3rem;font-size:1.05rem}.grid p{margin:0;color:var(--mu);font-size:.95rem}
+main.wide{max-width:58rem}
+@media(prefers-color-scheme:dark){.light-shot{display:none}}@media(prefers-color-scheme:light){.dark-shot{display:none}}

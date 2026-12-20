@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /200.html
 
 Sitemap: https://solarscribe.vercel.app/sitemap.xml

@@ -102,6 +102,10 @@ export function drawItemRaw(
     const lines = i.s.split('\n');
     lines.forEach((l, k) => {
       const yy = i.y + k * i.z * 1.3;
+      // The first strong character decides the line's base direction, so Arabic lines order
+      // punctuation and embedded Latin text correctly while English lines are untouched.
+      x.direction = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(l.replace(/^[^\p{L}]*/u, '')[0] || '') ? 'rtl' : 'ltr';
+      x.textAlign = 'left';
       x.fillText(l, i.x, yy);
       if (i.underline && l) {
         const w = x.measureText(l).width;

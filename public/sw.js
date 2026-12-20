@@ -78,7 +78,7 @@ function isCacheable(res) {
 
 // Pages: network first (always the newest version online), cached copy offline.
 function isStaticPage(req) {
-  return /\/(about|help|privacy)\.html$/.test(new URL(req.url).pathname);
+  return /\/(about|help|privacy|welcome)\.html$/.test(new URL(req.url).pathname);
 }
 
 async function pageRequest(req) {

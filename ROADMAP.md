@@ -16,11 +16,20 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 
 ## Audit follow-up (branch `audit-phase1`)
 
-Done, with typecheck, 51 unit tests and a production build passing: recognition language selector (English / Arabic / follow browser), **On-device only** mode that never contacts Google, both Tesseract language packs downloaded by "Download offline tools", privacy policy corrected (PDF.js CDN fallback, storage, recognition modes), unused CSP origin removed, analytics dialog sized for short screens.
+Done, with typecheck, 51 unit tests and a production build passing:
+- Recognition language selector (English / Arabic / follow browser) and an **On-device only** mode that never contacts Google (unit-tested). Both Tesseract language packs are now downloaded by "Download offline tools".
+- Privacy policy corrected (PDF.js CDN fallback, storage, recognition modes); unused CSP origin removed.
+- Analytics dialog sized for short screens, 44px buttons, Escape to dismiss.
+- Offline tools download retries each file once and shows progress.
+- Arabic-aware base direction for converted text on the canvas.
+- Landing page `/welcome.html` (light/dark, real screenshots, real release link), 1200x630 social image, `summary_large_image` cards, sitemap and robots updates, `welcome.html` handled by the service worker like the other static pages.
+- Accessible names for the text size buttons; contrast fix for the orange page buttons in dark mode.
 
-Not verified, needs a real browser and real handwriting: Google Arabic accuracy (`ar-t-i0-handwrit` is the language id the code now sends, but it could not be called from the build sandbox), Arabic vs Tesseract comparison, dialog overlap on 393x851 / 412x915 phones, RTL/mixed-text rendering of converted text.
+Not verified (needs a real browser and real handwriting): Google Arabic accuracy (`ar-t-i0-handwrit` could not be called from the build sandbox), Arabic vs Tesseract comparison, dialog and landing-page layout on 393x851 / 412x915 phones, canvas rendering of mixed Arabic/English text, offline reload and update behaviour.
 
-Still to do from the audit: landing page (`/welcome.html`), social preview image and metadata, accessibility pass, offline download progress/retry UI, backup reminder, service-worker update test.
+Audit items found already handled: backup reminder (`backupDays` nudge exists), download dedupe and error messages, icon-button labels (only two lacked names).
+
+Next: replace the landing-page screenshots with fresh captures of the current UI, an Arabic handwriting benchmark, a Playwright smoke suite for offline reload and service-worker updates, a keyboard and screen-reader pass.
 
 ## 1. Insert audio and video files *(new)*
 Put sound and video on the canvas next to the handwriting.
