@@ -7,12 +7,14 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.2.1:** QR code sharing for small notebooks, Android opens shared links in the app, ء and آ no longer read as an English S when the Arabic reader offers them.
 - **2.2.0:** Arabic and English handwriting recognised together (dots, آ and hamza now stay with their letters), On-device only mode, language choice, landing page, social share image, corrected privacy policy, self-updating Windows installer and Linux AppImage, update notice in the Android app and the other desktop builds.
 
 ## Known issues (to fix)
 - **Windows theme is broken** (reported). Not reproduced yet. To investigate: the Windows app and the website on Windows, light and dark, "follow the system" mode, high-contrast mode, the title bar and window frame, and the installer. The Windows builds are made by CI and have only been smoke-tested on Linux, so this needs a real Windows 11 run.
 - Opening `.solarscribe` files from the Android file manager, and the installed web app's file handler, are untested on real devices.
-- Shared links open in the website even from the apps; the apps do not yet catch Solarscribe links.
+- Shared links open in the Android app (2.2.1, needs the app reinstalled and a device test). On Windows, macOS and Linux they still open in the website: a browser cannot launch a desktop app from an https link. A `solarscribe://` link is the way to fix that.
+- **The app and the website cannot share one storage.** Each has its own private browser storage by design. The workable fix is two-way folder sync through a shared folder; see Next.
 - The Android back button and on-screen keyboard behaviour in immersive mode have not been checked on a device.
 - The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
 
@@ -23,6 +25,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - Phone layouts (393x851, 412x915), the analytics dialog on short screens, and the landing-page screenshots (retake them from the current UI).
 
 ## Next
+0. Two-way folder sync so the apps and the website see the same notebooks (pick a folder in Drive, iCloud or Syncthing; each side writes `.solarscribe` files and imports newer ones, with conflict copies instead of overwrites). Needs your go-ahead on the design.
 1. Real Arabic handwriting benchmark and tuning of the mix chooser.
 2. Playwright smoke tests: offline reload, service-worker update, import/export.
 3. Code signing for Windows and macOS (removes SmartScreen/Gatekeeper warnings and lets macOS update itself).

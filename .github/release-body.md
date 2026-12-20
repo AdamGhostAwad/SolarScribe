@@ -1,3 +1,9 @@
+## What's new in 2.2.1
+
+- **QR codes:** "Share notebook as QR code" (Export menu or Ctrl+K) shows a code anyone can scan to import a small notebook. Large notebooks are too big for a QR code and fall back to the link or a file.
+- **Links open in the app (Android):** tapping a shared-notebook link now opens Solarscribe instead of the browser, after you install this version. The apps still import only after you confirm.
+- **ء and آ:** when the English reader sees a lone hamza or madda as an "S", the Arabic reading is used.
+
 ## What's new in 2.2.0
 
 - **Arabic handwriting fixed:** dots, the madda on آ, hamza and the dot of an "i" were being split off from their letters and lost. They now stay with their line, and dots are sent to the recogniser as real strokes.

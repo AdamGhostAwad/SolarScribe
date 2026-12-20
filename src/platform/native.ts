@@ -96,6 +96,12 @@ export function onOpenedFile(cb: (f: OpenedFile) => void): () => void {
     void (async () => {
       const [{ App }, { Capacitor }] = await Promise.all([import('@capacitor/app'), import('@capacitor/core')]);
       const open = async (url: string) => {
+        // A shared-notebook link (Android App Links): hand the fragment to the app, which asks before importing.
+        const share = /^https:\/\/solarscribe\.vercel\.app\/?(#data=[A-Za-z0-9_-]+)$/.exec(url);
+        if (share) {
+          location.hash = share[1];
+          return;
+        }
         if (!/^(content|file):/.test(url)) return;
         try {
           const res = await fetch(Capacitor.convertFileSrc(url));

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.solarscribe.mobile",
+      "sha256_cert_fingerprints": [
+        "D9:33:0F:7E:63:BE:89:19:20:23:E9:D4:23:B8:FB:7E:24:A0:5D:18:73:25:19:B4:63:7F:9D:81:A6:D1:25:A5"
+      ]
+    }
+  }
+]

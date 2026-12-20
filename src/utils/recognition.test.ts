@@ -100,3 +100,19 @@ test('on-device only never contacts Google, even when online', async () => {
   await assert.rejects(recognizeHandwriting([stroke()], [stroke()], { online: false, lang: 'en' }));
   assert.equal(calls.length, 0);
 });
+
+test('mix mode: a lone ء is not read as an English S', async () => {
+  Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US', onLine: true }, configurable: true });
+  (globalThis as unknown as { fetch: unknown }).fetch = async (url: string) => {
+    const ar = /itc=ar-/.test(url);
+    return { ok: true, json: async () => ['SUCCESS', [['id', ar ? ['ع', 'ء', 'و'] : ['S', 's', '5']]]] };
+  };
+  const st = [mk([[0, 0], [8, 3], [2, 8], [9, 12]])];
+  assert.equal(await recognizeHandwriting(st, st, { online: true, lang: 'mix' }), 'ء');
+  // without a hamza option from the Arabic reader, English keeps a genuine "S"
+  (globalThis as unknown as { fetch: unknown }).fetch = async (url: string) => ({
+    ok: true,
+    json: async () => ['SUCCESS', [['id', /itc=ar-/.test(url) ? ['ع', 'و', 'ر'] : ['S', 's', 'Ss']]]],
+  });
+  assert.equal(await recognizeHandwriting(st, st, { online: true, lang: 'mix' }), 'S');
+});

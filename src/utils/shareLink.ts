@@ -2,7 +2,7 @@
 import { Notebook } from '../types/solarscribe';
 import { cleanBook } from './storage';
 
-/** Shared links always point at the website, so they open in any browser (even from the apps). */
+/** Shared links point at the website, so they open in any browser. On Android, the app claims them too (App Links). */
 export const SHARE_BASE = 'https://solarscribe.vercel.app/';
 /** Longer links are unreliable in chat apps and browsers; fall back to sharing the file. */
 export const MAX_LINK_CHARS = 30000;

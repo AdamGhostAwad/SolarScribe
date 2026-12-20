@@ -31,6 +31,7 @@ function loadScript(src: string): Promise<void> {
 
 const AR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
 const LATIN_RE = /[A-Za-z]/;
+const HAMZA_RE = /[\u0621\u0622\u0623\u0624\u0625\u0626]/;
 
 function lev(a: string, b: string): number {
   const d = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -129,6 +130,11 @@ async function googleCandidates(ln: StrokeItem[], LG: 'en' | 'ar'): Promise<stri
 async function bestOfBoth(ln: StrokeItem[]): Promise<{ text: string; score: number }> {
   const [ar, en] = await Promise.all([googleCandidates(ln, 'ar').catch(() => [] as string[]), googleCandidates(ln, 'en').catch(() => [] as string[])]);
   if (!ar.length && !en.length) throw new Error('online failed');
+  // A lone ء or آ looks like an English "S" to the English reader. If it gives a single short letter
+  // and the Arabic reader offers a hamza or madda form, believe the Arabic reader.
+  const enTop = (en[0] || '').trim();
+  const hamza = ar.slice(0, 5).find((c) => c.trim().length <= 2 && HAMZA_RE.test(c));
+  if (hamza && enTop.length <= 2) return { text: hamza.trim(), score: 1 };
   const sa = scoreCandidates(ar);
   const se = scoreCandidates(en);
   // A near tie goes to the browser's language.

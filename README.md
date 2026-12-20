@@ -20,6 +20,7 @@ No account. No install. Your notes stay on your device.
 - **Zoom and pan forever** on an infinite canvas (pinch, `Ctrl` + scroll, or hold `Space` and drag)
 - **Pens, highlighter and eraser**, plus a favourites bar for the pens you use most
 - **Draw clean shapes**: hold your pen still at the end of a line or circle and it snaps into place
+- **Share small notebooks as a link or a QR code**, no server involved
 - **Turn handwriting into text**, in English and Arabic, even mixed in the same note
 - **Organise** with notebooks and pages, and import **PDFs** or **images** to write on
 - **Make it yours** with colours, grid patterns, your own background photo, and light or dark themes
@@ -104,5 +105,7 @@ Solarscribe is **all rights reserved**. The source is visible on GitHub so it ca
 ## Download the apps
 
 Windows (`.exe`), macOS (`.dmg`), Linux (`.AppImage`, `.deb`) and Android (`.apk`) builds are attached to every [GitHub release](../../releases).
+
+**Links:** on Android, shared-notebook links open in the app (Android App Links, verified by `public/.well-known/assetlinks.json` and the release signing key). On desktop they open in the website, because a browser cannot launch a desktop app from an https link.
 
 **Updates:** the website updates itself. The Windows installer and Linux AppImage download updates in the background and ask you to restart (`electron-updater`, using `latest*.yml` files attached to each release). The portable exe, `.deb`, the unsigned macOS app and the Android APK cannot replace themselves, so they show a notice with a link to the release page. Silent updates on macOS need code signing; on Android they need a store listing. Pushing a tag like `v2.0.0` builds and publishes them (`.github/workflows/release.yml`). The desktop shell lives in `desktop/` (Electron) and the Android shell in `android/` (Capacitor); both load the same web build and contain no analytics.

@@ -60,6 +60,8 @@ import { linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shar
 import { importPdfFile, recognizeHandwriting, resolveRecogLang } from './utils/recognition';
 import { autoWarmOffline, warmOffline } from './utils/offline';
 import { checkAppUpdate } from './utils/updateCheck';
+import { QrDialog } from './components/QrDialog';
+import { fitsInQr, qrMatrix, qrSvg } from './utils/qr';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
 import { newVisitTime, rollVisit } from './utils/visitTime';
 import {
@@ -1390,6 +1392,26 @@ export default function App() {
   }, [flashStatus]);
 
   /** A link that holds the notebook itself (no server); big notebooks are shared as a file instead. */
+  const [qr, setQr] = useState<{ svg: string; title: string } | null>(null);
+  const shareNotebookQr = useCallback(async () => {
+    const book = stateRef.current.books.find((b) => b.id === stateRef.current.cur);
+    if (!book) return;
+    try {
+      const link = await notebookToLink(book);
+      if (!link) {
+        flashStatus('This notebook has pictures or PDFs, so it cannot be a link or QR code. Save it as a file');
+        return;
+      }
+      if (!fitsInQr(link)) {
+        flashStatus('Too big for a QR code. Share the link or the file instead');
+        return;
+      }
+      setQr({ svg: qrSvg(await qrMatrix(link)), title: book.name || 'Untitled' });
+    } catch {
+      flashStatus('Could not make the QR code');
+    }
+  }, [flashStatus]);
+
   const shareNotebook = useCallback(async () => {
     const book = stateRef.current.books.find((b) => b.id === stateRef.current.cur);
     if (!book) return;
@@ -1437,8 +1459,9 @@ export default function App() {
   useEffect(() => {
     if (!hydrated) return;
     const stop = onOpenedFile((f) => openFileRef.current(f.bytes));
-    const data = sharedDataFromHash(location.hash);
-    if (data) {
+    const handleHash = () => {
+      const data = sharedDataFromHash(location.hash);
+      if (!data) return;
       history.replaceState(null, '', location.pathname + location.search);
       linkToNotebook(data)
         .then((nb) =>
@@ -1450,8 +1473,13 @@ export default function App() {
           )
         )
         .catch(() => flashStatus('This shared link could not be opened'));
-    }
-    return stop;
+    };
+    handleHash();
+    window.addEventListener('hashchange', handleHash);
+    return () => {
+      stop();
+      window.removeEventListener('hashchange', handleHash);
+    };
   }, [hydrated, flashStatus, importBooks, showToast]);
 
   const sharePage = useCallback(async () => {
@@ -2170,6 +2198,7 @@ export default function App() {
       { label: 'Open a notebook or backup file', shortcut: '', run: restoreBackup },
       { label: 'Save notebook as a .solarscribe file', shortcut: '', run: exportNotebookFile },
       { label: 'Share notebook link', shortcut: '', run: () => void shareNotebook() },
+      { label: 'Share notebook as QR code', shortcut: '', run: () => void shareNotebookQr() },
       { label: 'Pen settings (smoothing, eraser)', shortcut: '', run: () => setPenSettingsOpen((o) => !o) },
       { label: 'Keyboard shortcuts', shortcut: '?', run: () => setShortcutsOpen(true) },
       {
@@ -2442,6 +2471,7 @@ export default function App() {
         { label: 'All pages as separate PNGs', onClick: exportWholePng },
         { label: 'Save notebook as a file', hint: SOLARSCRIBE_EXT, onClick: exportNotebookFile },
         { label: 'Share notebook link', hint: 'no server', onClick: shareNotebook },
+        { label: 'Share notebook as QR code', hint: 'small notebooks', onClick: shareNotebookQr },
       ],
     },
     {
@@ -2988,6 +3018,7 @@ export default function App() {
         )}
       </AnimatedPresence>
 
+      {qr && <QrDialog svg={qr.svg} title={qr.title} onClose={() => setQr(null)} />}
       {toast && (
         <div
           id="ss-toast"
