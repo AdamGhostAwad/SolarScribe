@@ -53,6 +53,19 @@ function lev(a: string, b: string): number {
  * agree with each other (a model reading ink in the wrong script returns scattered candidates).
  * The weights are untuned guesses, so the language picker keeps English-only and Arabic-only modes.
  */
+/** Rough "could this be English?" check: words need vowels in a normal proportion and no runs of one letter. */
+function latinPlausible(s: string): number {
+  const words = s.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
+  if (!words.length) return 1;
+  const good = words.filter((w) => {
+    const l = w.replace(/[^A-Za-z]/g, '');
+    if (l.length <= 1) return true; // a lone letter says too little to judge
+    const v = (l.match(/[aeiouyAEIOUY]/g) || []).length / l.length;
+    return v >= 0.2 && v <= 0.75 && !/(.)\1{2,}/.test(l) && !/[^aeiouyAEIOUY]{5,}/.test(l);
+  }).length;
+  return good / words.length;
+}
+
 export function scoreCandidates(c: string[]): number {
   const top = (c[0] || '').trim();
   if (!top) return 0;
@@ -63,7 +76,9 @@ export function scoreCandidates(c: string[]): number {
   const pure = ar + la ? Math.max(ar, la) / (ar + la) : 1;
   const others = c.slice(1, 5).filter(Boolean);
   const agree = others.length ? others.reduce((n, o) => n + 1 - lev(top, o) / Math.max(top.length, o.length, 1), 0) / others.length : 0.5;
-  return ok * (0.5 + 0.5 * pure) * (0.4 + 0.6 * agree);
+  // Arabic candidate lists differ by dots (ب ت ث), so agreement is a mild signal only.
+  const lat = la > ar ? latinPlausible(top) : 1;
+  return ok * (0.5 + 0.5 * pure) * (0.7 + 0.3 * agree) * lat;
 }
 
 /** Dots are written as 1 to 3 touches, which the service can discard as noise: give each a tiny real stroke. */
@@ -137,10 +152,13 @@ async function bestOfBoth(ln: StrokeItem[]): Promise<{ text: string; score: numb
   if (hamza && enTop.length <= 2) return { text: hamza.trim(), score: 1 };
   const sa = scoreCandidates(ar);
   const se = scoreCandidates(en);
+  recogDebug.lines.push({ strokes: ln.length, ar: ar.slice(0, 6), en: en.slice(0, 6), scoreAr: +sa.toFixed(2), scoreEn: +se.toFixed(2), chosen: '' });
   // A near tie goes to the browser's language.
   const preferAr = typeof navigator !== 'undefined' && /^ar/i.test(navigator.language);
   const useAr = Math.abs(sa - se) < 0.03 ? preferAr : sa > se;
-  return useAr ? { text: ar[0] || '', score: sa } : { text: en[0] || '', score: se };
+  const picked = useAr ? { text: ar[0] || '', score: sa } : { text: en[0] || '', score: se };
+  recogDebug.lines[recogDebug.lines.length - 1].chosen = `${useAr ? 'ar' : 'en'}: ${picked.text}`;
+  return picked;
 }
 
 /** Words of a line, found by horizontal gaps; marks sit inside their letters' span so they stay with them. */
@@ -163,6 +181,9 @@ export function splitWords(ln: StrokeItem[], allItems: CanvasItem[]): StrokeItem
 
 const CONFIDENT = 0.6;
 
+/** The raw readings of the latest conversion, for the "Copy recognition details" command. */
+export const recogDebug: { mode: string; lines: { strokes: number; ar: string[]; en: string[]; scoreAr: number; scoreEn: number; chosen: string }[] } = { mode: '', lines: [] };
+
 async function recognizeLineOnline(ln: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
   if (LG !== 'mix') return (await googleCandidates(ln, LG))[0] || '';
   const whole = await bestOfBoth(ln);
@@ -179,6 +200,8 @@ async function recognizeLineOnline(ln: StrokeItem[], allItems: CanvasItem[], LG:
 }
 
 async function recognizeOnline(st: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
+  recogDebug.mode = LG;
+  recogDebug.lines = [];
   const out: string[] = [];
   for (const ln of groupLines(st, allItems)) out.push(await recognizeLineOnline(ln, allItems, LG));
   return out.join('\n').trim();

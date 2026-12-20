@@ -57,10 +57,11 @@ import { createIntroNotebooks, createSeedState } from './utils/introNotebooks';
 import { isAndroidApp, onOpenedFile, shareBlob, shareText } from './platform/native';
 import { packSolarscribe, SOLARSCRIBE_EXT, SOLARSCRIBE_MIME, unpackSolarscribe } from './utils/solarscribeFile';
 import { linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shareLink';
-import { importPdfFile, recognizeHandwriting, resolveRecogLang } from './utils/recognition';
+import { importPdfFile, recognizeHandwriting, recogDebug, resolveRecogLang } from './utils/recognition';
 import { autoWarmOffline, warmOffline } from './utils/offline';
 import { checkAppUpdate } from './utils/updateCheck';
 import { QrDialog } from './components/QrDialog';
+import { SYNC_KEY, SyncResult, hashBook, loadMemo, saveMemo, syncFolder } from './utils/folderSync';
 import { fitsInQr, qrMatrix, qrSvg } from './utils/qr';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
 import { newVisitTime, rollVisit } from './utils/visitTime';
@@ -1392,6 +1393,113 @@ export default function App() {
   }, [flashStatus]);
 
   /** A link that holds the notebook itself (no server); big notebooks are shared as a file instead. */
+  // A graphics driver reset can wipe the canvas (it then shows black until the next redraw).
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const redo = () => requestDraw();
+    cv.addEventListener('contextrestored', redo);
+    document.addEventListener('visibilitychange', redo);
+    window.addEventListener('focus', redo);
+    return () => {
+      cv.removeEventListener('contextrestored', redo);
+      document.removeEventListener('visibilitychange', redo);
+      window.removeEventListener('focus', redo);
+    };
+  }, [requestDraw]);
+
+  // ---- Two-way folder sync (see utils/folderSync.ts)
+  const syncBusy = useRef(false);
+  const applySync = useCallback(
+    (res: SyncResult) => {
+      if (!res.pulls.length && !res.conflicts.length && !res.trashIds.length) return;
+      setState((prev) => {
+        const books = [...prev.books];
+        const trash = [...(prev.trash || [])];
+        const copy = (b: Notebook): Notebook => {
+          const c: Notebook = { ...b, id: uid(), name: `${b.name || 'Untitled'} (other device)` };
+          initPages(c);
+          return c;
+        };
+        for (const p of res.pulls) {
+          const remote: Notebook = { ...p.remote };
+          initPages(remote);
+          const i = books.findIndex((b) => b.id === remote.id);
+          if (i < 0) books.push(remote);
+          // Edited here while the sync ran: keep both instead of replacing.
+          else if (hashBook(books[i]) !== p.localHash) books.push(copy(p.remote));
+          else {
+            const old = books[i];
+            books[i] = { ...remote, view: old.view, activePage: Math.min(old.activePage, remote.pages.length - 1), time: old.time };
+          }
+        }
+        res.conflicts.forEach((c) => books.push(copy(c)));
+        for (const id of res.trashIds) {
+          const i = books.findIndex((b) => b.id === id);
+          if (i >= 0 && books.length > 1) trash.unshift({ ...books.splice(i, 1)[0], deletedAt: Date.now() });
+        }
+        return { ...prev, books, trash, cur: books.some((b) => b.id === prev.cur) ? prev.cur : books[0].id };
+      });
+      scheduleSave(false);
+    },
+    [scheduleSave]
+  );
+  const runFolderSync = useCallback(async () => {
+    if (syncBusy.current || !hydratedRef.current || !ssStore.folder || !ssStore.folderOk) return;
+    try {
+      if (localStorage.getItem(SYNC_KEY) !== '1') return;
+    } catch {
+      return;
+    }
+    syncBusy.current = true;
+    try {
+      const s = stateRef.current;
+      const res = await syncFolder(ssStore.folder, s.books, (s.trash || []).map((b) => b.id), loadMemo());
+      saveMemo(res.memo);
+      applySync(res);
+      if (res.pulls.length || res.conflicts.length) {
+        flashStatus(res.conflicts.length ? 'Synced. Notebooks changed on two devices were kept as separate copies' : 'Synced changes from your folder');
+      }
+    } catch {
+      ssStore.folderOk = false; // permission lost or folder gone: the footer offers to resume
+    } finally {
+      syncBusy.current = false;
+    }
+  }, [applySync, flashStatus]);
+  useEffect(() => {
+    const t0 = window.setTimeout(() => void runFolderSync(), 4000);
+    const iv = window.setInterval(() => void runFolderSync(), 30000);
+    const onVis = () => !document.hidden && void runFolderSync();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', onVis);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearInterval(iv);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('focus', onVis);
+    };
+  }, [runFolderSync]);
+  const toggleFolderSync = useCallback(async () => {
+    if (!ssStore.folderSupported) {
+      flashStatus('Folder sync needs Chrome or Edge on a computer, or the desktop app');
+      return;
+    }
+    try {
+      if (localStorage.getItem(SYNC_KEY) === '1') {
+        localStorage.setItem(SYNC_KEY, '0');
+        flashStatus('Folder sync is off. Your notebooks stay as they are');
+        return;
+      }
+      if (!ssStore.folder) await ssStore.pickFolder();
+      else if (!ssStore.folderOk && !(await ssStore.reconnectFolder())) return;
+      localStorage.setItem(SYNC_KEY, '1');
+      showToast('Folder sync is on. Pick the same folder (inside Google Drive, OneDrive, iCloud or Syncthing) in Solarscribe on your other devices.', undefined, undefined, 9000);
+      void runFolderSync();
+    } catch {
+      /* canceled */
+    }
+  }, [flashStatus, runFolderSync, showToast]);
+
   const [qr, setQr] = useState<{ svg: string; title: string } | null>(null);
   const shareNotebookQr = useCallback(async () => {
     const book = stateRef.current.books.find((b) => b.id === stateRef.current.cur);
@@ -2199,6 +2307,16 @@ export default function App() {
       { label: 'Save notebook as a .solarscribe file', shortcut: '', run: exportNotebookFile },
       { label: 'Share notebook link', shortcut: '', run: () => void shareNotebook() },
       { label: 'Share notebook as QR code', shortcut: '', run: () => void shareNotebookQr() },
+      {
+        label: 'Copy handwriting recognition details',
+        shortcut: '',
+        run: () =>
+          void navigator.clipboard
+            ?.writeText(JSON.stringify(recogDebug, null, 1))
+            .then(() => flashStatus('Copied. Paste it into a message to the developer'))
+            .catch(() => flashStatus('Could not copy')),
+      },
+      { label: 'Safe graphics mode (fixes black areas)', shortcut: '', run: () => { location.href = location.pathname + '?safe=1'; } },
       { label: 'Pen settings (smoothing, eraser)', shortcut: '', run: () => setPenSettingsOpen((o) => !o) },
       { label: 'Keyboard shortcuts', shortcut: '?', run: () => setShortcutsOpen(true) },
       {
@@ -2495,6 +2613,17 @@ export default function App() {
               // canceled
             }
           },
+        },
+        {
+          label: (() => {
+            try {
+              return localStorage.getItem(SYNC_KEY) === '1' ? 'Turn off folder sync' : 'Sync notebooks with a folder';
+            } catch {
+              return 'Sync notebooks with a folder';
+            }
+          })(),
+          hint: 'two-way, between devices',
+          onClick: toggleFolderSync,
         },
         { label: 'Open a notebook or backup file', hint: SOLARSCRIBE_EXT, onClick: restoreBackup },
       ],

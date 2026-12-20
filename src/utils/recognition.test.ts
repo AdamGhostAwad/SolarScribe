@@ -116,3 +116,10 @@ test('mix mode: a lone ء is not read as an English S', async () => {
   });
   assert.equal(await recognizeHandwriting(st, st, { online: true, lang: 'mix' }), 'S');
 });
+
+test('English-looking junk cannot beat a real Arabic reading', () => {
+  const ar = scoreCandidates(['مرحبا', 'مرحبًا', 'مرجبا', 'مرحيا']); // variants differ by dots
+  const junk = scoreCandidates(['lsrtbp', 'lsrtbq', 'lsrtbp.', 'lsrtbg']); // tightly agreeing but not English
+  assert.ok(ar > junk, `${ar} vs ${junk}`);
+  assert.ok(scoreCandidates(['hello world', 'hello word', 'hella world']) > 0.6);
+});

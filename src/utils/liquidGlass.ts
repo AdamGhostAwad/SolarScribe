@@ -12,6 +12,8 @@
  * Kill switch: localStorage['ss-glass'] = 'off'.
  */
 
+import { safeGraphics } from './safeMode';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SELECTOR = '.ss-surface';
 const MAP_MAX_SIDE = 360;
@@ -55,7 +57,7 @@ function currentMode(): Mode {
     // storage unavailable
   }
   if (!appEl?.dataset.theme?.startsWith('solar')) return 'off';
-  if (degraded || wantsReducedTransparency() || !canRefract()) return 'solid';
+  if (degraded || safeGraphics() || wantsReducedTransparency() || !canRefract()) return 'solid';
   return 'refract';
 }
 

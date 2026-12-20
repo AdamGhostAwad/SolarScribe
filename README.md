@@ -21,6 +21,7 @@ No account. No install. Your notes stay on your device.
 - **Pens, highlighter and eraser**, plus a favourites bar for the pens you use most
 - **Draw clean shapes**: hold your pen still at the end of a line or circle and it snaps into place
 - **Share small notebooks as a link or a QR code**, no server involved
+- **Sync between devices through a folder you choose** (Drive, OneDrive, iCloud, Syncthing); nothing is uploaded by Solarscribe, conflicts keep both versions
 - **Turn handwriting into text**, in English and Arabic, even mixed in the same note
 - **Organise** with notebooks and pages, and import **PDFs** or **images** to write on
 - **Make it yours** with colours, grid patterns, your own background photo, and light or dark themes
@@ -105,6 +106,8 @@ Solarscribe is **all rights reserved**. The source is visible on GitHub so it ca
 ## Download the apps
 
 Windows (`.exe`), macOS (`.dmg`), Linux (`.AppImage`, `.deb`) and Android (`.apk`) builds are attached to every [GitHub release](../../releases).
+
+**Windows black screen / graphics problems:** the desktop app falls back to software rendering after a graphics-driver crash (or start it with `--safe-graphics`); on the website add `?safe=1` to the address.
 
 **Links:** on Android, shared-notebook links open in the app (Android App Links, verified by `public/.well-known/assetlinks.json` and the release signing key). On desktop they open in the website, because a browser cannot launch a desktop app from an https link.
 

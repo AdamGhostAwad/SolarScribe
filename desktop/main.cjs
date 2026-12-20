@@ -1,5 +1,5 @@
 /* Solarscribe desktop shell: loads the built web app from local files, with no browser interface. */
-const { app, BrowserWindow, Menu, protocol, net, session, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, protocol, net, session, shell, ipcMain, screen, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -26,6 +26,21 @@ protocol.registerSchemesAsPrivileged([
 // Some Linux setups (AppImage on Ubuntu 24+) cannot use Chromium's sandbox helper from a mounted image.
 if (process.platform === 'linux' && process.env.APPIMAGE) app.commandLine.appendSwitch('no-sandbox');
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto'); // Wayland when available
+
+// Black or blank windows on some Windows graphics drivers: after a GPU process crash the app restarts
+// once with hardware acceleration off and remembers that. Start with --safe-graphics to force it.
+const GPU_FLAG = path.join(app.getPath('userData'), 'software-rendering');
+if (process.argv.includes('--safe-graphics') || fs.existsSync(GPU_FLAG)) app.disableHardwareAcceleration();
+app.on('child-process-gone', (_e, d) => {
+  if (d.type !== 'GPU' || app.isReady() === false || fs.existsSync(GPU_FLAG)) return;
+  try {
+    fs.writeFileSync(GPU_FLAG, String(Date.now()));
+  } catch {
+    return;
+  }
+  app.relaunch();
+  app.exit(0);
+});
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -66,17 +81,29 @@ function loadBounds() {
   return { width: 1280, height: 860, maximized: true };
 }
 
+/** A saved position is only reused while some screen still shows it (a docking station may be gone). */
+function onAScreen(b) {
+  if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) return false;
+  return screen.getAllDisplays().some((d) => {
+    const a = d.workArea;
+    return b.x < a.x + a.width - 80 && b.x + b.width > a.x + 80 && b.y >= a.y - 20 && b.y < a.y + a.height - 80;
+  });
+}
+
+let loadRetries = 0;
+let crashReloads = 0;
+
 function createWindow() {
   const b = loadBounds();
+  const placed = onAScreen(b);
   win = new BrowserWindow({
     width: Math.max(800, b.width),
     height: Math.max(600, b.height),
-    x: b.x,
-    y: b.y,
+    ...(placed ? { x: b.x, y: b.y } : {}),
     minWidth: 720,
     minHeight: 520,
     show: false,
-    backgroundColor: '#f5f5f7',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0b0d' : '#f5f5f7',
     title: 'Solarscribe',
     autoHideMenuBar: true,
     fullscreen: !!b.fullscreen,
@@ -93,6 +120,14 @@ function createWindow() {
   win.once('ready-to-show', () => {
     if (b.maximized && !b.fullscreen) win.maximize();
     win.show();
+  });
+  // Never leave an invisible window if the page is slow to announce itself.
+  setTimeout(() => win && !win.isDestroyed() && !win.isVisible() && win.show(), 6000);
+  win.webContents.on('did-fail-load', (_e, code, _d, _u, isMain) => {
+    if (isMain && code !== -3 && loadRetries++ < 3) setTimeout(() => win && !win.isDestroyed() && win.loadURL('app://solarscribe/index.html'), 800);
+  });
+  win.webContents.on('render-process-gone', () => {
+    if (crashReloads++ < 3 && win && !win.isDestroyed()) win.webContents.reload();
   });
   const save = () => {
     if (!win || win.isDestroyed()) return;

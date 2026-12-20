@@ -7,6 +7,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.3.0:** two-way folder sync between the website and the desktop apps, Windows black-screen hardening (GPU-crash restart, load retry, off-screen window fix, canvas recovery, error screen), safe graphics mode, Arabic scoring fix and a recognition diagnostics command.
 - **2.2.1:** QR code sharing for small notebooks, Android opens shared links in the app, ء and آ no longer read as an English S when the Arabic reader offers them.
 - **2.2.0:** Arabic and English handwriting recognised together (dots, آ and hamza now stay with their letters), On-device only mode, language choice, landing page, social share image, corrected privacy policy, self-updating Windows installer and Linux AppImage, update notice in the Android app and the other desktop builds.
 
@@ -14,18 +15,21 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **Windows theme is broken** (reported). Not reproduced yet. To investigate: the Windows app and the website on Windows, light and dark, "follow the system" mode, high-contrast mode, the title bar and window frame, and the installer. The Windows builds are made by CI and have only been smoke-tested on Linux, so this needs a real Windows 11 run.
 - Opening `.solarscribe` files from the Android file manager, and the installed web app's file handler, are untested on real devices.
 - Shared links open in the Android app (2.2.1, needs the app reinstalled and a device test). On Windows, macOS and Linux they still open in the website: a browser cannot launch a desktop app from an https link. A `solarscribe://` link is the way to fix that.
-- **The app and the website cannot share one storage.** Each has its own private browser storage by design. The workable fix is two-way folder sync through a shared folder; see Next.
+- **The app and the website cannot literally share one storage** (each has private browser storage). Folder sync (2.3.0) keeps them in step through a folder. Not available on Android yet; untested against real Drive/OneDrive timing and conflicts.
 - The Android back button and on-screen keyboard behaviour in immersive mode have not been checked on a device.
 - The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
 
-## Needs your testing (2.2.0)
+## Needs your testing (2.3.0)
+- **Black screen:** the cause could not be reproduced here (the app renders correctly in headless Chromium, dark mode, laptop size). 2.3.0 removes the known risky settings and adds recovery. If it still happens, say exactly when (at launch, after drawing, after sleep, one area or the whole window) and try `?safe=1`.
+- **Folder sync** with a real Google Drive/OneDrive folder, two devices, edits and deletions.
+- **Arabic** after the scoring fix: send the output of Ctrl+K → "Copy handwriting recognition details" for words that fail.
 - **Arabic accuracy:** the dots/آ grouping fix and dot-stroke handling are unit-tested, and the Arabic + English mix is unit-tested with simulated Google replies, but real accuracy against Google could not be measured from the build environment. Tell us which words fail.
 - **The mix chooser** picks Arabic or English per line (or per word) with an untuned confidence score. If it picks wrongly, use English only or Arabic only and report the example.
 - **Auto-update** is built but unproven until a second release exists: the first 2.2.0 install has nothing newer to update to. Verify it when 2.2.1 ships.
 - Phone layouts (393x851, 412x915), the analytics dialog on short screens, and the landing-page screenshots (retake them from the current UI).
 
 ## Next
-0. Two-way folder sync so the apps and the website see the same notebooks (pick a folder in Drive, iCloud or Syncthing; each side writes `.solarscribe` files and imports newer ones, with conflict copies instead of overwrites). Needs your go-ahead on the design.
+0. Android folder sync (needs the Storage Access Framework picker), and a conflict viewer that compares two versions side by side.
 1. Real Arabic handwriting benchmark and tuning of the mix chooser.
 2. Playwright smoke tests: offline reload, service-worker update, import/export.
 3. Code signing for Windows and macOS (removes SmartScreen/Gatekeeper warnings and lets macOS update itself).

@@ -1,3 +1,10 @@
+## What's new in 2.3.0
+
+- **Sync between devices:** Export menu → "Sync notebooks with a folder". Pick a folder that Google Drive, OneDrive, iCloud or Syncthing keeps in step, and the website and the desktop apps share the same notebooks. Nothing is uploaded by Solarscribe. If both sides changed a notebook, you get both versions (the other one is added as "(other device)"), never an overwrite. Needs Chrome or Edge, or the desktop app; the Android app cannot pick a folder yet.
+- **Black screen fixes for Windows:** the desktop app restarts itself once with software rendering if the graphics driver crashes, retries a failed load, recovers a crashed page, and no longer opens off-screen after a monitor is unplugged. The website no longer uses the low-latency canvas hint on Windows, redraws after the graphics driver resets, and shows a recovery screen (reload, safe graphics mode, save a copy of your notebooks) instead of a blank window.
+- **Safe graphics mode:** add `?safe=1` to the web address, or use Ctrl+K → "Safe graphics mode". The desktop app starts in it with `--safe-graphics`.
+- **Arabic:** the Arabic and English chooser no longer favours English junk over a real Arabic reading. Ctrl+K → "Copy handwriting recognition details" copies what each reader returned, so problem words can be diagnosed.
+
 ## What's new in 2.2.1
 
 - **QR codes:** "Share notebook as QR code" (Export menu or Ctrl+K) shows a code anyone can scan to import a small notebook. Large notebooks are too big for a QR code and fall back to the link or a file.
