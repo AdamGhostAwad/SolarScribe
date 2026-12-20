@@ -1004,23 +1004,56 @@ export function findScribbledItems(c: StrokeItem, items: CanvasItem[], zoom: num
 }
 
 export function groupLines(st: StrokeItem[], allItems: CanvasItem[]): StrokeItem[][] {
-  const h = st
-    .map((i) => {
-      const q = bb(i);
-      return [i, q, (q[1] + q[3]) / 2] as const;
-    })
-    .sort((a, b) => a[2] - b[2]);
-  const L: { s: StrokeItem[]; y0: number; y1: number }[] = [];
-  h.forEach(([i, q, cy]) => {
-    const l = L[L.length - 1];
-    const mh = l ? Math.max(l.y1 - l.y0, 10) : 0;
-    if (l && cy >= l.y0 - 0.3 * mh && cy <= l.y1 + 0.3 * mh) {
-      l.s.push(i);
-      l.y0 = Math.min(l.y0, q[1]);
-      l.y1 = Math.max(l.y1, q[3]);
-    } else {
-      L.push({ s: [i], y0: q[1], y1: q[3] });
-    }
+  const info = st.map((i) => {
+    const q = bb(i);
+    return { i, q, cy: (q[1] + q[3]) / 2, size: Math.max(q[2] - q[0], q[3] - q[1]) };
   });
-  return L.map((l) => l.s.sort((a, b) => allItems.indexOf(a) - allItems.indexOf(b)));
+  // Small marks (Arabic dots, madda on آ, hamza, the dot of an "i") sit above or below the
+  // letters, so judged by their own height they would start a line of their own. Group the
+  // letters first, then attach each mark to the nearest line.
+  const sizes = info.map((x) => x.size).sort((a, b) => a - b);
+  const ref = sizes[Math.floor(sizes.length * 0.75)] || 0;
+  const isMark = (x: { size: number }) => ref > 0 && x.size < ref * 0.3;
+  const body = info.filter((x) => !isMark(x));
+  const marks = info.filter(isMark);
+  const base = body.length ? body : info;
+  const L: { s: StrokeItem[]; y0: number; y1: number; x0: number; x1: number }[] = [];
+  [...base]
+    .sort((a, b) => a.cy - b.cy)
+    .forEach(({ i, q, cy }) => {
+      const l = L[L.length - 1];
+      const mh = l ? Math.max(l.y1 - l.y0, 10) : 0;
+      if (l && cy >= l.y0 - 0.3 * mh && cy <= l.y1 + 0.3 * mh) {
+        l.s.push(i);
+        l.y0 = Math.min(l.y0, q[1]);
+        l.y1 = Math.max(l.y1, q[3]);
+        l.x0 = Math.min(l.x0, q[0]);
+        l.x1 = Math.max(l.x1, q[2]);
+      } else {
+        L.push({ s: [i], y0: q[1], y1: q[3], x0: q[0], x1: q[2] });
+      }
+    });
+  if (body.length) {
+    for (const m of marks) {
+      let best = -1;
+      let bd = Infinity;
+      L.forEach((l, k) => {
+        const h = Math.max(l.y1 - l.y0, 10);
+        const cx = (m.q[0] + m.q[2]) / 2;
+        if (cx < l.x0 - h || cx > l.x1 + h) return;
+        const d = m.cy < l.y0 ? l.y0 - m.cy : m.cy > l.y1 ? m.cy - l.y1 : 0;
+        if (d <= 1.2 * h && d < bd) {
+          bd = d;
+          best = k;
+        }
+      });
+      if (best >= 0) {
+        const l = L[best];
+        l.s.push(m.i);
+        l.y0 = Math.min(l.y0, m.q[1]);
+        l.y1 = Math.max(l.y1, m.q[3]);
+      } else L.push({ s: [m.i], y0: m.q[1], y1: m.q[3], x0: m.q[0], x1: m.q[2] });
+    }
+  }
+  return L.sort((a, b) => (a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2).map((l) => l.s.sort((a, b) => allItems.indexOf(a) - allItems.indexOf(b)));
 }

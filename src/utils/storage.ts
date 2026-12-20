@@ -176,7 +176,7 @@ export const DEFAULT_PREFS: Prefs = {
   ac: 0,
   af: 'indie',
   rm: 1,
-  rl: 'auto',
+  rl: 'mix',
   pm: 1,
   br: 'fn',
   tg: 1,

@@ -7,6 +7,8 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.2.0:** Arabic and English handwriting recognised together (dots, آ and hamza now stay with their letters), On-device only mode, language choice, landing page, social share image, corrected privacy policy, self-updating Windows installer and Linux AppImage, update notice in the Android app and the other desktop builds.
+
 ## Known issues (to fix)
 - **Windows theme is broken** (reported). Not reproduced yet. To investigate: the Windows app and the website on Windows, light and dark, "follow the system" mode, high-contrast mode, the title bar and window frame, and the installer. The Windows builds are made by CI and have only been smoke-tested on Linux, so this needs a real Windows 11 run.
 - Opening `.solarscribe` files from the Android file manager, and the installed web app's file handler, are untested on real devices.
@@ -14,22 +16,18 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - The Android back button and on-screen keyboard behaviour in immersive mode have not been checked on a device.
 - The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
 
-## Audit follow-up (branch `audit-phase1`)
+## Needs your testing (2.2.0)
+- **Arabic accuracy:** the dots/آ grouping fix and dot-stroke handling are unit-tested, and the Arabic + English mix is unit-tested with simulated Google replies, but real accuracy against Google could not be measured from the build environment. Tell us which words fail.
+- **The mix chooser** picks Arabic or English per line (or per word) with an untuned confidence score. If it picks wrongly, use English only or Arabic only and report the example.
+- **Auto-update** is built but unproven until a second release exists: the first 2.2.0 install has nothing newer to update to. Verify it when 2.2.1 ships.
+- Phone layouts (393x851, 412x915), the analytics dialog on short screens, and the landing-page screenshots (retake them from the current UI).
 
-Done, with typecheck, 51 unit tests and a production build passing:
-- Recognition language selector (English / Arabic / follow browser) and an **On-device only** mode that never contacts Google (unit-tested). Both Tesseract language packs are now downloaded by "Download offline tools".
-- Privacy policy corrected (PDF.js CDN fallback, storage, recognition modes); unused CSP origin removed.
-- Analytics dialog sized for short screens, 44px buttons, Escape to dismiss.
-- Offline tools download retries each file once and shows progress.
-- Arabic-aware base direction for converted text on the canvas.
-- Landing page `/welcome.html` (light/dark, real screenshots, real release link), 1200x630 social image, `summary_large_image` cards, sitemap and robots updates, `welcome.html` handled by the service worker like the other static pages.
-- Accessible names for the text size buttons; contrast fix for the orange page buttons in dark mode.
-
-Not verified (needs a real browser and real handwriting): Google Arabic accuracy (`ar-t-i0-handwrit` could not be called from the build sandbox), Arabic vs Tesseract comparison, dialog and landing-page layout on 393x851 / 412x915 phones, canvas rendering of mixed Arabic/English text, offline reload and update behaviour.
-
-Audit items found already handled: backup reminder (`backupDays` nudge exists), download dedupe and error messages, icon-button labels (only two lacked names).
-
-Next: replace the landing-page screenshots with fresh captures of the current UI, an Arabic handwriting benchmark, a Playwright smoke suite for offline reload and service-worker updates, a keyboard and screen-reader pass.
+## Next
+1. Real Arabic handwriting benchmark and tuning of the mix chooser.
+2. Playwright smoke tests: offline reload, service-worker update, import/export.
+3. Code signing for Windows and macOS (removes SmartScreen/Gatekeeper warnings and lets macOS update itself).
+4. Android: load app updates without reinstalling (a Play Store listing, or bundled-asset live updates).
+5. Keyboard and screen-reader pass; in-app offline-readiness indicator.
 
 ## 1. Insert audio and video files *(new)*
 Put sound and video on the canvas next to the handwriting.

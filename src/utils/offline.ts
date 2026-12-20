@@ -5,7 +5,7 @@ import { StrokeItem } from '../types/solarscribe';
 const OFFKEY = 'solarscribe-offline-ready';
 /** '2' = tools plus BOTH language packs (older builds stored '1' with only the browser language). */
 const OFFVER = '2';
-export type RecogLang = 'en' | 'ar';
+export type RecogLang = 'en' | 'ar' | 'mix';
 const abs = (u: string) => new URL(u, location.href).href;
 
 type TessWorker = {
@@ -29,7 +29,7 @@ function loadJs(src: string): Promise<void> {
 async function tessWorker(LG: RecogLang): Promise<TessWorker> {
   const w = window as unknown as { Tesseract?: { createWorker: (l: string, n: number, o: object) => Promise<TessWorker> } };
   if (!w.Tesseract) await loadJs(abs('vendor/tesseract/tesseract.min.js'));
-  const lang = LG === 'ar' ? 'ara' : 'eng';
+  const lang = LG === 'ar' ? 'ara' : LG === 'mix' ? 'ara+eng' : 'eng';
   if (worker && workerLang === lang) return worker;
   if (worker) await worker.terminate().catch(() => null);
   worker = await w.Tesseract!.createWorker(lang, 1, {
@@ -65,7 +65,7 @@ export async function recognizeLocalLine(line: StrokeItem[], box: [number, numbe
   g.lineCap = 'round';
   g.lineJoin = 'round';
   for (const it of line) {
-    g.lineWidth = Math.max(2, (it as { s?: number }).s || 3);
+    g.lineWidth = Math.max(3, (it as { s?: number }).s || 3);
     g.beginPath();
     it.p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
     if (it.p.length === 1) g.lineTo(it.p[0][0] + 0.1, it.p[0][1]);

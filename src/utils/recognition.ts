@@ -4,10 +4,9 @@ import { groupLines, ubb } from './geometry';
 import { uid } from './storage';
 import { recognizeLocalLine, RecogLang } from './offline';
 
-/** Resolves the saved language choice ('auto' follows the browser language, as before). */
+/** Saved choice -> engine language. 'mix' (default) reads Arabic and English together. */
 export function resolveRecogLang(rl: string | undefined): RecogLang {
-  if (rl === 'ar' || rl === 'en') return rl;
-  return typeof navigator !== 'undefined' && /^ar/i.test(navigator.language) ? 'ar' : 'en';
+  return rl === 'ar' || rl === 'en' ? rl : 'mix';
 }
 
 export interface RecogOptions {
@@ -30,58 +29,158 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
-async function recognizeOnline(st: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
-  const out: string[] = [];
-  for (const ln of groupLines(st, allItems)) {
-    // Each line gets its own 9 s allowance, so a long note does not time out as a whole.
-    const ac = new AbortController();
-    const to = setTimeout(() => ac.abort(), 9000);
-    try {
-      const u = ubb(ln);
-      let t = 0;
-      const strokes = ln.map((i) => {
-        const X: number[] = [];
-        const Y: number[] = [];
-        const T: number[] = [];
-        i.p.forEach((q) => {
-          X.push(Math.round(q[0] - u[0]));
-          Y.push(Math.round(q[1] - u[1]));
-          T.push(t);
-          t += 12;
-        });
-        t += 150;
-        return [X, Y, T];
-      });
-      const r = await fetch(`https://inputtools.google.com/request?itc=${LG}-t-i0-handwrit&app=solarscribe`, {
-        method: 'POST',
-        signal: ac.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          options: 'enable_pre_space',
-          requests: [
-            {
-              writing_guide: {
-                writing_area_width: Math.ceil(u[2] - u[0]) + 20,
-                writing_area_height: Math.ceil(u[3] - u[1]) + 20,
-              },
-              ink: strokes,
-              language: LG,
-            },
-          ],
-        }),
-      });
-      if (!r.ok) throw new Error(`online ${r.status}`);
-      const j = await r.json();
-      if (j[0] !== 'SUCCESS') throw new Error('online failed');
-      out.push((((j[1][0] || [])[1] || [])[0] as string) || '');
-    } finally {
-      clearTimeout(to);
+const AR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LATIN_RE = /[A-Za-z]/;
+
+function lev(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0];
+    d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const t = d[j];
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = t;
     }
   }
+  return d[b.length];
+}
+
+/**
+ * 0..1 confidence that a candidate list is a real reading of the ink. Google gives no scores, so this
+ * uses two signals: the text is made of one script and ordinary characters, and the top candidates
+ * agree with each other (a model reading ink in the wrong script returns scattered candidates).
+ * The weights are untuned guesses, so the language picker keeps English-only and Arabic-only modes.
+ */
+export function scoreCandidates(c: string[]): number {
+  const top = (c[0] || '').trim();
+  if (!top) return 0;
+  const chars = [...top.replace(/\s+/g, '')];
+  const ok = chars.filter((ch) => /[\p{L}\p{N}]/u.test(ch) || /[.,!?;:'"()\-\u060C\u061B\u061F]/.test(ch)).length / chars.length;
+  const ar = chars.filter((ch) => AR_RE.test(ch)).length;
+  const la = chars.filter((ch) => LATIN_RE.test(ch)).length;
+  const pure = ar + la ? Math.max(ar, la) / (ar + la) : 1;
+  const others = c.slice(1, 5).filter(Boolean);
+  const agree = others.length ? others.reduce((n, o) => n + 1 - lev(top, o) / Math.max(top.length, o.length, 1), 0) / others.length : 0.5;
+  return ok * (0.5 + 0.5 * pure) * (0.4 + 0.6 * agree);
+}
+
+/** Dots are written as 1 to 3 touches, which the service can discard as noise: give each a tiny real stroke. */
+function toInk(ln: StrokeItem[], u: number[]): number[][][] {
+  let t = 0;
+  return ln.map((i) => {
+    let pts = i.p.map((q) => [q[0], q[1]]);
+    const xs = pts.map((q) => q[0]);
+    const ys = pts.map((q) => q[1]);
+    const ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    if (pts.length < 4 && ext < 4) {
+      const cx = xs.reduce((a, b) => a + b, 0) / xs.length;
+      const cy = ys.reduce((a, b) => a + b, 0) / ys.length;
+      pts = [[cx - 1.5, cy - 1.5], [cx - 0.5, cy - 0.5], [cx + 0.5, cy + 0.5], [cx + 1.5, cy + 1.5]];
+    }
+    const X: number[] = [];
+    const Y: number[] = [];
+    const T: number[] = [];
+    pts.forEach((q) => {
+      X.push(Math.round(q[0] - u[0]));
+      Y.push(Math.round(q[1] - u[1]));
+      T.push(t);
+      t += 12;
+    });
+    t += 150;
+    return [X, Y, T];
+  });
+}
+
+async function googleCandidates(ln: StrokeItem[], LG: 'en' | 'ar'): Promise<string[]> {
+  // Each request gets its own 9 s allowance, so a long note does not time out as a whole.
+  const ac = new AbortController();
+  const to = setTimeout(() => ac.abort(), 9000);
+  try {
+    const u = ubb(ln);
+    const r = await fetch(`https://inputtools.google.com/request?itc=${LG}-t-i0-handwrit&app=solarscribe`, {
+      method: 'POST',
+      signal: ac.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        options: 'enable_pre_space',
+        requests: [
+          {
+            writing_guide: {
+              writing_area_width: Math.ceil(u[2] - u[0]) + 20,
+              writing_area_height: Math.ceil(u[3] - u[1]) + 20,
+            },
+            ink: toInk(ln, u),
+            language: LG,
+          },
+        ],
+      }),
+    });
+    if (!r.ok) throw new Error(`online ${r.status}`);
+    const j = await r.json();
+    if (j[0] !== 'SUCCESS') throw new Error('online failed');
+    return ((((j[1][0] || [])[1] || []) as string[]).filter((x) => typeof x === 'string'));
+  } finally {
+    clearTimeout(to);
+  }
+}
+
+/** Best of Arabic and English for one piece of ink. */
+async function bestOfBoth(ln: StrokeItem[]): Promise<{ text: string; score: number }> {
+  const [ar, en] = await Promise.all([googleCandidates(ln, 'ar').catch(() => [] as string[]), googleCandidates(ln, 'en').catch(() => [] as string[])]);
+  if (!ar.length && !en.length) throw new Error('online failed');
+  const sa = scoreCandidates(ar);
+  const se = scoreCandidates(en);
+  // A near tie goes to the browser's language.
+  const preferAr = typeof navigator !== 'undefined' && /^ar/i.test(navigator.language);
+  const useAr = Math.abs(sa - se) < 0.03 ? preferAr : sa > se;
+  return useAr ? { text: ar[0] || '', score: sa } : { text: en[0] || '', score: se };
+}
+
+/** Words of a line, found by horizontal gaps; marks sit inside their letters' span so they stay with them. */
+export function splitWords(ln: StrokeItem[], allItems: CanvasItem[]): StrokeItem[][] {
+  const h = Math.max(ubb(ln)[3] - ubb(ln)[1], 10);
+  const gap = Math.max(8, h * 0.35);
+  const sorted = ln.map((i) => ({ i, q: ubb([i]) })).sort((a, b) => a.q[0] - b.q[0]);
+  const words: { s: StrokeItem[]; x1: number }[] = [];
+  for (const { i, q } of sorted) {
+    const w = words[words.length - 1];
+    if (w && q[0] <= w.x1 + gap) {
+      w.s.push(i);
+      w.x1 = Math.max(w.x1, q[2]);
+    } else words.push({ s: [i], x1: q[2] });
+  }
+  const first = (w: StrokeItem[]) => Math.min(...w.map((i) => allItems.indexOf(i)));
+  // Writing order is reading order for both scripts, so the result displays correctly (bidi).
+  return words.map((w) => w.s).sort((a, b) => first(a) - first(b));
+}
+
+const CONFIDENT = 0.6;
+
+async function recognizeLineOnline(ln: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
+  if (LG !== 'mix') return (await googleCandidates(ln, LG))[0] || '';
+  const whole = await bestOfBoth(ln);
+  if (whole.score >= CONFIDENT) return whole.text;
+  const words = splitWords(ln, allItems);
+  if (words.length < 2) return whole.text;
+  const parts: string[] = [];
+  for (let k = 0; k < words.length; k += 4) {
+    const batch = await Promise.all(words.slice(k, k + 4).map((w) => bestOfBoth(w).catch(() => ({ text: '', score: 0 }))));
+    parts.push(...batch.map((b) => b.text));
+  }
+  const joined = parts.filter(Boolean).join(' ');
+  return joined || whole.text;
+}
+
+async function recognizeOnline(st: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
+  const out: string[] = [];
+  for (const ln of groupLines(st, allItems)) out.push(await recognizeLineOnline(ln, allItems, LG));
   return out.join('\n').trim();
 }
 
 async function recognizeNative(st: StrokeItem[], allItems: CanvasItem[], LG: RecogLang): Promise<string> {
+  // The browser API reads one language at a time, so mixed writing goes to the on-device Tesseract reader.
+  if (LG === 'mix') throw new Error('Native recognizer is single-language');
   const nav = navigator as Navigator & {
     queryHandwritingRecognizerSupport?: (opts: { languages: string[] }) => Promise<{ languages?: boolean } | null>;
     createHandwritingRecognizer?: (opts: { languages: string[] }) => Promise<{

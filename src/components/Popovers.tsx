@@ -516,11 +516,11 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
             <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Handwriting recognition</h3>
             <Dropdown
               label="Recognition language"
-              value={prefs.rl === 'ar' || prefs.rl === 'en' ? prefs.rl : 'auto'}
+              value={prefs.rl === 'ar' || prefs.rl === 'en' ? prefs.rl : 'mix'}
               options={[
-                { value: 'auto', label: 'Follow browser language' },
-                { value: 'en', label: 'English' },
-                { value: 'ar', label: 'العربية (Arabic)' },
+                { value: 'mix', label: 'Arabic + English together' },
+                { value: 'en', label: 'English only' },
+                { value: 'ar', label: 'العربية فقط (Arabic only)' },
               ]}
               onChange={(v) => onUpdatePrefs({ rl: v as string })}
             />

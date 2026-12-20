@@ -1,7 +1,7 @@
 {
   "name": "solarscribe-desktop",
   "productName": "Solarscribe",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Solarscribe: handwriting notes, as a desktop app.",
   "author": "AdamGhostAwad <AdamGhostAwad@users.noreply.github.com>",
   "license": "UNLICENSED",
@@ -15,5 +15,8 @@
     "electron": "^41.0.0",
     "electron-builder": "^26.0.0"
   },
-  "homepage": "https://github.com/AdamGhostAwad/solarscribe"
+  "homepage": "https://github.com/AdamGhostAwad/solarscribe",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

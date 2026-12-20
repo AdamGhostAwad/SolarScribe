@@ -1,3 +1,10 @@
+## What's new in 2.2.0
+
+- **Arabic handwriting fixed:** dots, the madda on آ, hamza and the dot of an "i" were being split off from their letters and lost. They now stay with their line, and dots are sent to the recogniser as real strokes.
+- **Arabic and English together:** the new default reads both at once, whichever you write. English-only and Arabic-only are still in Settings → Handwriting recognition. On-device only keeps handwriting off the internet entirely.
+- **Updates:** the Windows installer and the Linux AppImage now update themselves (they ask you to restart). The portable exe, `.deb` and macOS app, and the Android app, tell you when a new version is out and open the download page, because they cannot replace themselves. The website always updates itself.
+- **Also:** new landing page at `/welcome.html`, a social share image, a corrected privacy policy, an analytics dialog that fits small screens, offline tools that retry and show progress, and Arabic-aware text direction on the canvas.
+
 ## What's new in 2.1.1
 
 - **A real introduction:** the old welcome pages are replaced by a six-page tour of every feature plus seven example notebooks (class notes, meeting notes, sketching, planner, maths, music). Existing users can add them from the command palette: "Add the tour and example notebooks".

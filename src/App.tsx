@@ -59,6 +59,7 @@ import { packSolarscribe, SOLARSCRIBE_EXT, SOLARSCRIBE_MIME, unpackSolarscribe }
 import { linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shareLink';
 import { importPdfFile, recognizeHandwriting, resolveRecogLang } from './utils/recognition';
 import { autoWarmOffline, warmOffline } from './utils/offline';
+import { checkAppUpdate } from './utils/updateCheck';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
 import { newVisitTime, rollVisit } from './utils/visitTime';
 import {
@@ -268,7 +269,13 @@ export default function App() {
   // Load persisted data from IndexedDB / localStorage on mount
   useEffect(() => {
     autoWarmOffline();
-  }, []);
+    const t = window.setTimeout(() => {
+      void checkAppUpdate().then((u) => {
+        if (u) showToast(`Solarscribe ${u.version} is available`, 'Download', () => window.open(u.url, '_blank'), 15000);
+      });
+    }, 8000);
+    return () => window.clearTimeout(t);
+  }, [showToast]);
 
   useEffect(() => {
     let alive = true;

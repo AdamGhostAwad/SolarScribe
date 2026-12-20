@@ -143,6 +143,39 @@ function buildMenu() {
   );
 }
 
+const RELEASES_URL = 'https://github.com/AdamGhostAwad/SolarScribe/releases/latest';
+
+/** Checks GitHub for a newer release. Windows installer and Linux AppImage update themselves; the
+ *  portable exe, the .deb and the unsigned macOS app cannot, so they get a "download" prompt instead. */
+function startUpdater() {
+  if (!app.isPackaged) return;
+  try {
+    const { dialog } = require('electron');
+    const { autoUpdater } = require('electron-updater');
+    const selfInstalls =
+      (process.platform === 'win32' && !process.env.PORTABLE_EXECUTABLE_DIR) || (process.platform === 'linux' && !!process.env.APPIMAGE);
+    autoUpdater.autoDownload = selfInstalls;
+    autoUpdater.autoInstallOnAppQuit = selfInstalls;
+    autoUpdater.on('error', () => {});
+    autoUpdater.on('update-available', (info) => {
+      if (selfInstalls) return;
+      dialog
+        .showMessageBox({ type: 'info', message: `Solarscribe ${info.version} is available`, detail: 'This copy cannot update itself. Download the new version from GitHub.', buttons: ['Download', 'Later'], defaultId: 0 })
+        .then((r) => r.response === 0 && shell.openExternal(RELEASES_URL))
+        .catch(() => {});
+    });
+    autoUpdater.on('update-downloaded', (info) => {
+      dialog
+        .showMessageBox({ type: 'info', message: `Solarscribe ${info.version} is ready`, detail: 'Restart to finish updating. Your notebooks are not affected.', buttons: ['Restart now', 'Later'], defaultId: 0 })
+        .then((r) => r.response === 0 && autoUpdater.quitAndInstall())
+        .catch(() => {});
+    });
+    setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 10000);
+  } catch {
+    /* updater unavailable: the app still works */
+  }
+}
+
 app.whenReady().then(() => {
   protocol.handle('app', (req) => {
     const u = new URL(req.url);
@@ -163,6 +196,7 @@ app.whenReady().then(() => {
   );
   buildMenu();
   createWindow();
+  startUpdater();
   app.on('activate', () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();
   });
