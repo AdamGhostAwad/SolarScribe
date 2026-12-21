@@ -30,12 +30,16 @@ before(async () => {
     await sleep(500);
   }
   browser = await launch();
+  await browser.newPage(); // keeps the browser from having zero pages between tests, which can break the next newPage()
 });
 after(async () => { await browser?.close().catch(() => {}); server?.kill(); });
 
 async function open(path = '/', { scheme = 'light', width = 1366, height = 768 } = {}) {
   if (!browser.connected) browser = await launch(); // a crashed browser must not fail the tests after it
-  const page = await browser.newPage();
+  let page;
+  for (let i = 0; i < 3 && !page; i++) {
+    try { page = await browser.newPage(); } catch (e) { if (i === 2) throw e; await sleep(700); }
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
