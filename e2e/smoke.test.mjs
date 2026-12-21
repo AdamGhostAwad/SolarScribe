@@ -19,7 +19,8 @@ async function launch() {
     executablePath = await chromium.executablePath();
     args = [...chromium.args, '--no-sandbox'];
   }
-  return puppeteer.launch({ executablePath, args, headless: 'shell' });
+  // Real Chrome only has the new headless mode; the bundled sandbox Chromium is a headless shell.
+  return puppeteer.launch({ executablePath, args, headless: process.env.CHROME_PATH ? true : 'shell' });
 }
 
 before(async () => {
