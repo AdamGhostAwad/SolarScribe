@@ -109,6 +109,8 @@ Windows (`.exe`), macOS (`.dmg`), Linux (`.AppImage`, `.deb`) and Android (`.apk
 
 **Windows black screen / graphics problems:** the desktop app falls back to software rendering after a graphics-driver crash (or start it with `--safe-graphics`); on the website add `?safe=1` to the address.
 
+**Fixed download links** (always the latest release): `https://github.com/AdamGhostAwad/SolarScribe/releases/latest/download/Solarscribe-Setup-win-x64.exe`, `Solarscribe-Portable-win-x64.exe`, `Solarscribe-mac-universal.dmg`, `Solarscribe-linux-x86_64.AppImage`, `Solarscribe-linux-amd64.deb`, `Solarscribe-android.apk`. A `solarscribe://open#data=...` link (Export menu → Copy link for the desktop app) opens a shared notebook in the desktop apps.
+
 **Links:** on Android, shared-notebook links open in the app (Android App Links, verified by `public/.well-known/assetlinks.json` and the release signing key). On desktop they open in the website, because a browser cannot launch a desktop app from an https link.
 
 **Updates:** the website updates itself. The Windows installer and Linux AppImage download updates in the background and ask you to restart (`electron-updater`, using `latest*.yml` files attached to each release). The portable exe, `.deb`, the unsigned macOS app and the Android APK cannot replace themselves, so they show a notice with a link to the release page. Silent updates on macOS need code signing; on Android they need a store listing. Pushing a tag like `v2.0.0` builds and publishes them (`.github/workflows/release.yml`). The desktop shell lives in `desktop/` (Electron) and the Android shell in `android/` (Capacitor); both load the same web build and contain no analytics.

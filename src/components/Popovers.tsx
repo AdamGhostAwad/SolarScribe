@@ -10,6 +10,7 @@ import {
   Prefs,
 } from '../types/solarscribe';
 import { SSMotion } from '../utils/motion';
+import { offlineReady, warmOffline } from '../utils/offline';
 import { inChristmasSeason, setChristmas, useXmas } from '../utils/christmas';
 import {
   AppTheme,
@@ -536,6 +537,7 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
             <span className="text-[11.5px] text-[var(--mu)]">
               Online mode sends only the strokes being converted, never the whole notebook, to Google Input Tools, and falls back to on-device reading if it fails.
             </span>
+            <OfflineStatus />
           </section>
 
           <section aria-label="Eraser" className="flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">
@@ -564,6 +566,36 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
     </div>
   );
 };
+
+/** Shows whether handwriting-to-text and PDF import will work without internet, and lets you download them. */
+function OfflineStatus() {
+  const [ready, setReady] = useState(offlineReady());
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex items-center gap-2 text-[11.5px] text-[var(--mu)]" role="status" aria-live="polite">
+      <span className="flex-1">
+        {ready ? 'Offline tools ready: handwriting to text and PDF import work without internet.' : msg || 'Offline tools not downloaded yet. The app opens offline, but handwriting to text and PDF import need them.'}
+      </span>
+      {!ready && (
+        <button
+          type="button"
+          disabled={busy}
+          className="min-h-[36px] px-3 rounded-full border border-[var(--bd)] bg-transparent text-[var(--fg)] text-[12px] cursor-pointer"
+          onClick={() => {
+            setBusy(true);
+            void warmOffline(setMsg).then(() => {
+              setReady(offlineReady());
+              setBusy(false);
+            });
+          }}
+        >
+          {busy ? 'Downloading…' : 'Download'}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /* 3. PopMenu (Export & Backup / Copy Page) */
 export interface PopMenuSection {

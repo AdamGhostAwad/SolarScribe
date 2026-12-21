@@ -56,7 +56,7 @@ import { Library } from './components/Library';
 import { createIntroNotebooks, createSeedState } from './utils/introNotebooks';
 import { isAndroidApp, onOpenedFile, shareBlob, shareText } from './platform/native';
 import { packSolarscribe, SOLARSCRIBE_EXT, SOLARSCRIBE_MIME, unpackSolarscribe } from './utils/solarscribeFile';
-import { linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shareLink';
+import { appLinkFromShareLink, linkToNotebook, notebookToLink, sharedDataFromHash } from './utils/shareLink';
 import { importPdfFile, recognizeHandwriting, recogDebug, resolveRecogLang } from './utils/recognition';
 import { autoWarmOffline, warmOffline } from './utils/offline';
 import { checkAppUpdate } from './utils/updateCheck';
@@ -1521,6 +1521,22 @@ export default function App() {
     }
   }, [flashStatus]);
 
+  const copyAppLink = useCallback(async () => {
+    const book = stateRef.current.books.find((b) => b.id === stateRef.current.cur);
+    if (!book) return;
+    try {
+      const link = await notebookToLink(book);
+      if (!link) {
+        flashStatus('This notebook has pictures or PDFs, so it cannot be a link. Save it as a file');
+        return;
+      }
+      await navigator.clipboard.writeText(appLinkFromShareLink(link));
+      flashStatus('Copied. Opens in the Solarscribe desktop app when it is installed');
+    } catch {
+      flashStatus('Could not copy the link');
+    }
+  }, [flashStatus]);
+
   const shareNotebook = useCallback(async () => {
     const book = stateRef.current.books.find((b) => b.id === stateRef.current.cur);
     if (!book) return;
@@ -2592,6 +2608,7 @@ export default function App() {
         { label: 'Save notebook as a file', hint: SOLARSCRIBE_EXT, onClick: exportNotebookFile },
         { label: 'Share notebook link', hint: 'no server', onClick: shareNotebook },
         { label: 'Share notebook as QR code', hint: 'small notebooks', onClick: shareNotebookQr },
+        { label: 'Copy link for the desktop app', hint: 'solarscribe://', onClick: copyAppLink },
       ],
     },
     {

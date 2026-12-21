@@ -118,6 +118,15 @@ jobs:
         with: { path: assets, pattern: 'desktop-*', merge-multiple: true }
       - uses: actions/download-artifact@v4
         with: { name: android, path: assets }
+      - name: Stable download names (the same files without the version number, for fixed links and winget)
+        working-directory: assets
+        run: |
+          for f in *.exe *.dmg *.zip *.AppImage *.deb *.apk; do
+            [ -e "$f" ] || continue
+            s=$(echo "$f" | sed -E 's/-[0-9]+\.[0-9]+\.[0-9]+//')
+            [ "$s" != "$f" ] && cp "$f" "$s"
+          done
+          ls -l
       - name: Checksums
         working-directory: assets
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt

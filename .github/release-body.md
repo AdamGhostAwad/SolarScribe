@@ -1,3 +1,12 @@
+## What's new in 2.4.0
+
+- **Windows contrast themes:** colour swatches and the selected tool stay visible when Windows high contrast / contrast themes are on.
+- **Readability:** muted text in the light theme and the page count in the sidebar now meet WCAG AA contrast (checked with axe-core on every page, light and dark).
+- **Offline status:** Settings → Handwriting recognition shows whether the offline tools are downloaded, with a Download button.
+- **Desktop links:** "Copy link for the desktop app" in the Export menu makes a `solarscribe://` link that opens a shared notebook in the Windows, macOS or Linux app (it asks before importing).
+- **Fixed download names:** every release also carries copies without the version number (for example `Solarscribe-Setup-win-x64.exe`), so one link always gets the latest. 
+- **Quality:** browser tests for offline reload, drawing persistence, keyboard focus, accessibility and contrast themes now run on every change.
+
 ## What's new in 2.3.1
 
 - **Smoother mouse ink:** the tip of a Smooth ink stroke no longer twitches while you draw. It stays round and steady while the pen is down and tapers when you lift. The browser's guessed mouse positions are no longer drawn.

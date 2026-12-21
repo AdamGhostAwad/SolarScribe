@@ -7,6 +7,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.4.0:** Windows contrast-theme support, WCAG AA contrast fixes, offline-tools indicator, `solarscribe://` desktop links, fixed download names, browser test suite (offline reload, drawing persistence, keyboard, axe-core, forced colors) in CI, winget package submitted.
 - **2.3.1:** smooth-ink tip no longer twitches while drawing with a mouse, أ (alef with hamza) is joined instead of reading as "ء ا".
 - **2.3.0:** two-way folder sync between the website and the desktop apps, Windows black-screen hardening (GPU-crash restart, load retry, off-screen window fix, canvas recovery, error screen), safe graphics mode, Arabic scoring fix and a recognition diagnostics command.
 - **2.2.1:** QR code sharing for small notebooks, Android opens shared links in the app, ء and آ no longer read as an English S when the Arabic reader offers them.
@@ -35,13 +36,11 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 
 ## Next
 - **Notification system** (plan written: `docs/NOTIFICATIONS-PLAN.md`, nothing built). Opt-in reminders on Android and desktop first, then a no-server announcement file.
-- **winget package** so `winget install` works (needs a manifest pull request to microsoft/winget-pkgs; no package exists yet).
 0. Android folder sync (needs the Storage Access Framework picker), and a conflict viewer that compares two versions side by side.
 1. Real Arabic handwriting benchmark and tuning of the mix chooser.
-2. Playwright smoke tests: offline reload, service-worker update, import/export.
 3. Code signing for Windows and macOS (removes SmartScreen/Gatekeeper warnings and lets macOS update itself).
 4. Android: load app updates without reinstalling (a Play Store listing, or bundled-asset live updates).
-5. Keyboard and screen-reader pass; in-app offline-readiness indicator.
+3b. A manual screen-reader pass (NVDA, VoiceOver, TalkBack): automated checks (axe) and keyboard focus tests pass, but they cannot judge the reading experience.
 
 ## 1. Insert audio and video files *(new)*
 Put sound and video on the canvas next to the handwriting.
@@ -102,7 +101,7 @@ Put sound and video on the canvas next to the handwriting.
 - Folders, tags and notebook cover colours; sort by recent; a "recent pages" strip.
 - Export every notebook as a ZIP of PDFs; Markdown export of typed text; print styles.
 - Receive files from other apps (share target on the web and Android; "Open with" for PDFs and images).
-- Open Solarscribe links in the installed apps (Android App Links, desktop protocol handler).
+- Open Solarscribe links in the installed apps: Android App Links (2.2.1) and the desktop `solarscribe://` handler (2.4.0) are built; both need real-device testing.
 
 **Apps**
 - Android: themed monochrome icon, splash screen, share-target, back-button handling; Windows ARM and Linux ARM builds; macOS notarization; automatic updates from GitHub Releases.

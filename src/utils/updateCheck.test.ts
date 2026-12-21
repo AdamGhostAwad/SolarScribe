@@ -10,3 +10,9 @@ test('newerVersion compares x.y.z numerically', () => {
   assert.equal(newerVersion('', 'v2.2.0'), false);
   assert.equal(newerVersion('2.1.1', 'nightly'), false);
 });
+
+import { appLinkFromShareLink } from './shareLink';
+test('desktop app link keeps the notebook data', () => {
+  assert.equal(appLinkFromShareLink('https://solarscribe.vercel.app/#data=AbC_-1'), 'solarscribe://open#data=AbC_-1');
+  assert.equal(appLinkFromShareLink('https://solarscribe.vercel.app#data=x'), 'solarscribe://open#data=x');
+});

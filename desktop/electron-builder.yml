@@ -16,6 +16,10 @@ fileAssociations:
     description: Solarscribe notebook
     mimeType: application/vnd.solarscribe+zip
     role: Editor
+protocols:
+  - name: Solarscribe link
+    schemes:
+      - solarscribe
 publish:
   provider: github
   owner: AdamGhostAwad

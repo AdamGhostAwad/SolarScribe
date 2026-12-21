@@ -75,7 +75,7 @@ export interface OpenedFile {
 export function onOpenedFile(cb: (f: OpenedFile) => void): () => void {
   const w = window as unknown as {
     launchQueue?: { setConsumer: (fn: (p: { files?: { getFile: () => Promise<File> }[] }) => void) => void };
-    solarscribeNative?: { onOpenFile?: (fn: (f: { name: string; bytes: ArrayLike<number> }) => void) => void };
+    solarscribeNative?: { onOpenFile?: (fn: (f: { name: string; bytes: ArrayLike<number> }) => void) => void; onOpenLink?: (fn: (hash: string) => void) => void };
   };
   let live = true;
   w.launchQueue?.setConsumer(async (params) => {
@@ -90,6 +90,10 @@ export function onOpenedFile(cb: (f: OpenedFile) => void): () => void {
   });
   w.solarscribeNative?.onOpenFile?.((f) => {
     if (live) cb({ name: f.name, bytes: f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes) });
+  });
+  // solarscribe://open#data=... on desktop: the main process validated the fragment; the app still asks before importing.
+  w.solarscribeNative?.onOpenLink?.((h) => {
+    if (live && /^#data=[A-Za-z0-9_-]+$/.test(h)) location.hash = h;
   });
   let removeAndroid: (() => void) | null = null;
   if (isAndroidApp()) {

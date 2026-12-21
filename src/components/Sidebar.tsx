@@ -270,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {pageCount > 1 && (
                         <span
                           className={`text-[11px] font-normal ss-tabular shrink-0 ${
-                            active ? 'text-white/80' : 'text-[var(--mu)]'
+                            active ? 'text-white' : 'text-[var(--mu)]'
                           }`}
                         >
                           · {pageCount}p

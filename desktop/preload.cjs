@@ -2,6 +2,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('solarscribeNative', {
+  onOpenLink(callback) {
+    ipcRenderer.on('open-link', (_event, hash) => callback(hash));
+  },
   onOpenFile(callback) {
     ipcRenderer.on('open-file', (_event, file) => callback(file));
     ipcRenderer.send('renderer-ready');

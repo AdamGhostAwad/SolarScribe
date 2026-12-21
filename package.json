@@ -1,7 +1,7 @@
 {
   "name": "solarscribe",
   "private": true,
-  "version": "2.3.1",
+  "version": "2.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "check": "npm run lint && npm run test && npm run build",
-    "deploy:surge": "npm run build && npx surge ./dist"
+    "deploy:surge": "npm run build && npx surge ./dist",
+    "e2e": "node --test e2e/smoke.test.mjs"
   },
   "dependencies": {
     "@capacitor/app": "8.1.2",
@@ -50,7 +51,9 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "axe-core": "^4.14.1",
     "esbuild": "^0.28.0",
+    "puppeteer-core": "^23.11.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.19.0",
     "typescript": "^7.0.2",

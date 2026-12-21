@@ -61,11 +61,34 @@ function openNotebookFile(p) {
     /* unreadable file */
   }
 }
+// solarscribe://open#data=... links (a shared notebook that should open in this app, not in a browser)
+const pendingLinks = [];
+const linkHash = (u) => {
+  try {
+    if (typeof u !== 'string' || !u.toLowerCase().startsWith('solarscribe://')) return null;
+    const h = new URL(u).hash;
+    return /^#data=[A-Za-z0-9_-]+$/.test(h) ? h : null;
+  } catch {
+    return null;
+  }
+};
+function openLink(u) {
+  const h = linkHash(u);
+  if (!h) return;
+  if (rendererReady && win && !win.isDestroyed()) win.webContents.send('open-link', h);
+  else pendingLinks.push(h);
+}
 ipcMain.on('renderer-ready', () => {
   rendererReady = true;
+  while (pendingLinks.length && win && !win.isDestroyed()) win.webContents.send('open-link', pendingLinks.shift());
   while (pendingFiles.length && win && !win.isDestroyed()) win.webContents.send('open-file', pendingFiles.shift());
 });
 process.argv.slice(1).filter(isNotebook).forEach(openNotebookFile);
+process.argv.slice(1).forEach(openLink);
+app.on('open-url', (e, u) => {
+  e.preventDefault();
+  openLink(u);
+});
 app.on('open-file', (e, p) => {
   e.preventDefault();
   if (isNotebook(p)) openNotebookFile(p);
@@ -212,6 +235,11 @@ function startUpdater() {
 }
 
 app.whenReady().then(() => {
+  try {
+    app.setAsDefaultProtocolClient('solarscribe');
+  } catch {
+    /* not critical: links can still be opened by pasting them into the website */
+  }
   protocol.handle('app', (req) => {
     const u = new URL(req.url);
     let p = decodeURIComponent(u.pathname);
@@ -238,6 +266,7 @@ app.whenReady().then(() => {
 });
 app.on('second-instance', (_e, argv) => {
   argv.slice(1).filter(isNotebook).forEach(openNotebookFile);
+  argv.slice(1).forEach(openLink);
   if (win) {
     if (win.isMinimized()) win.restore();
     win.focus();
