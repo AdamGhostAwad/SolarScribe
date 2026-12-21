@@ -1,7 +1,8 @@
 /* Solarscribe · © 2026 AdamGhostAwad · All rights reserved */
 
 /**
- * Safe graphics mode: no refraction glass, no blur, and no low-latency canvas hint. A last resort for
+ * Safe graphics mode: no refraction glass, no blur, and no low-latency canvas hint (the ink canvas then
+ * waits for the screen refresh, which is a little slower to follow the pen). A last resort for
  * computers whose graphics driver draws black or flickering areas. Turn it on with ?safe=1 on the
  * address (or in the app), off with ?safe=0. The choice is remembered on this device.
  */
@@ -14,9 +15,4 @@ export function safeGraphics(): boolean {
   } catch {
     return false;
   }
-}
-
-/** The low-latency canvas hint is known to draw black canvases on some Windows graphics drivers. */
-export function lowLatencyCanvas(): boolean {
-  return typeof navigator !== 'undefined' && !/Windows/i.test(navigator.userAgent) && !safeGraphics();
 }

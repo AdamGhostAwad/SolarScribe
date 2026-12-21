@@ -526,7 +526,6 @@ export default function App() {
             accentColor: appAccent(themeRef.current),
             selectedItems: selectedItemsRef.current,
             livePred: predRef.current,
-            liveItem: modeRef.current === 'draw' ? curStrokeOrShapeRef.current : null,
             primarySelection: selRef.current,
             eraserCursor: erCursor,
             eraserRadius: erRadius,
@@ -2071,8 +2070,7 @@ export default function App() {
       }
     }
     const live = curStrokeOrShapeRef.current;
-    // A mouse moves too unevenly to predict: guesses made the tip jump back and forth.
-    if (modeRef.current === 'draw' && live && live.t === 's' && nativeEv.pointerType !== 'mouse' && nativeEv.getPredictedEvents) {
+    if (modeRef.current === 'draw' && live && live.t === 's' && nativeEv.getPredictedEvents) {
       const tail = live.p[live.p.length - 1];
       const pts: StrokePoint[] = [];
       for (const q of nativeEv.getPredictedEvents().slice(0, 3)) {

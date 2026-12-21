@@ -1,3 +1,8 @@
+## What's new in 2.4.1
+
+- **Ink is back to how it felt in 2.0.** The pen and mouse drawing code is again identical to version 2.0.1. Two earlier changes made the stroke edge and tip twitch while writing, so they were removed: the Windows setting that turned off the low-latency canvas (added in 2.3.0), and the live-tip change (2.3.1). Pen prediction works for every input again.
+- If you ever see black or flickering areas, safe graphics mode (`?safe=1`, or Ctrl+K → Safe graphics mode) still turns the low-latency canvas off.
+
 ## What's new in 2.4.0
 
 - **Windows contrast themes:** colour swatches and the selected tool stay visible when Windows high contrast / contrast themes are on.

@@ -7,6 +7,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.4.1:** ink drawing restored to exactly the 2.0.1 behaviour (the 2.3.0 Windows canvas change and the 2.3.1 live-tip change caused the twitching and were reverted).
 - **2.4.0:** Windows contrast-theme support, WCAG AA contrast fixes, offline-tools indicator, `solarscribe://` desktop links, fixed download names, browser test suite (offline reload, drawing persistence, keyboard, axe-core, forced colors) in CI, winget package submitted for review (pull request microsoft/winget-pkgs#513133; `winget install AdamGhostAwad.Solarscribe` works only after Microsoft's checks pass and it is merged).
 - **2.3.1:** smooth-ink tip no longer twitches while drawing with a mouse, أ (alef with hamza) is joined instead of reading as "ء ا".
 - **2.3.0:** two-way folder sync between the website and the desktop apps, Windows black-screen hardening (GPU-crash restart, load retry, off-screen window fix, canvas recovery, error screen), safe graphics mode, Arabic scoring fix and a recognition diagnostics command.
@@ -22,7 +23,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
 
 ## Needs your testing (2.3.1)
-- **Mouse ink tip:** simulated measurement shows about 42% less tip jerk; confirm it feels right on your laptop in Smooth ink, and in Pencil and Marker.
+- **Ink feel:** 2.4.1 matches 2.0.1. Confirm the twitch is gone on your laptop with the mouse and a pen. If black areas return on Windows, try `?safe=1`.
 - **أ:** joined by text rule ("ء ا" becomes أ). إ (hamza below) is not handled because alef followed by hamza is a normal word ending.
 - If the black screen is a Windows contrast theme (forced colors), tell us: the app has no rules for it yet.
 
