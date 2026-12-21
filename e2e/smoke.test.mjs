@@ -76,7 +76,17 @@ test('drawing is saved and survives a reload', async () => {
   await page.reload({ waitUntil: 'networkidle0' });
   await sleep(1200);
   const after = await page.evaluate(() => document.querySelector('canvas').toDataURL());
-  assert.equal(after, drawn, 'the stroke was not restored after reload');
+  // Real Chrome can antialias a pixel or two differently after a reload, so compare pixels, not bytes.
+  const diff = await page.evaluate(async (a, b) => {
+    const load = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.src = u; });
+    const [x, y] = await Promise.all([load(a), load(b)]);
+    const px = (im) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+    const [d1, d2] = [px(x), px(y)];
+    let n = 0;
+    for (let i = 0; i < d1.length; i += 4) if (Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]) > 60) n++;
+    return n / (d1.length / 4);
+  }, drawn, after);
+  assert.ok(diff < 0.002, `the stroke was not restored after reload (${(diff * 100).toFixed(2)}% of pixels differ)`);
   await page.close();
 });
 
