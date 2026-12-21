@@ -22,4 +22,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Browser smoke tests (offline reload, keyboard, accessibility, forced colors)
-        run: CHROME_PATH="$(which google-chrome)" npm run e2e
+        run: CHROME_PATH="$(which google-chrome)" npm run e2e 2>&1 | tee e2e.log; exit "${PIPESTATUS[0]}"
+      - name: Show why the browser tests failed
+        if: failure()
+        run: |
+          google-chrome --version || true
+          grep -E "not ok|error:|Error|expected|actual|message" e2e.log | head -8 | while IFS= read -r l; do echo "::error::${l:0:400}"; done
