@@ -1,3 +1,8 @@
+## What's new in 2.3.1
+
+- **Smoother mouse ink:** the tip of a Smooth ink stroke no longer twitches while you draw. It stays round and steady while the pen is down and tapers when you lift. The browser's guessed mouse positions are no longer drawn.
+- **أ:** an alef with hamza above no longer comes back as "ء ا".
+
 ## What's new in 2.3.0
 
 - **Sync between devices:** Export menu → "Sync notebooks with a folder". Pick a folder that Google Drive, OneDrive, iCloud or Syncthing keeps in step, and the website and the desktop apps share the same notebooks. Nothing is uploaded by Solarscribe. If both sides changed a notebook, you get both versions (the other one is added as "(other device)"), never an overwrite. Needs Chrome or Edge, or the desktop app; the Android app cannot pick a folder yet.

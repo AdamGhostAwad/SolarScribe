@@ -245,12 +245,15 @@ const BRUSHES: Record<string, BrushCfg> = {
   pc: { size: 1, thin: 0.75, smooth: 0.5, stream: 0.3, alpha: 0.78, taper: false },
   mk: { size: 2.6, thin: 0, smooth: 0.55, stream: 0.5, alpha: 0.92, taper: false },
 };
-const outlineCache = new WeakMap<object, { n: number; w: number; b: string; path: Path2D }>();
+const outlineCache = new WeakMap<object, { n: number; w: number; b: string; l: boolean; path: Path2D }>();
+/** True while the stroke being drawn right now is rendered: its tip must stay steady, so it is not tapered or snapped. */
+let drawingLive = false;
 
 export function brushPath(i: StrokeItem): Path2D {
   const b = i.b || 'fn';
   const hit = outlineCache.get(i);
-  if (hit && hit.n === i.p.length && hit.w === i.w && hit.b === b) return hit.path;
+  const live = drawingLive;
+  if (hit && hit.n === i.p.length && hit.w === i.w && hit.b === b && hit.l === live) return hit.path;
   const cfg = BRUSHES[b] || BRUSHES.fn;
   const pts = i.p;
   const size = Math.max(1, i.w * cfg.size);
@@ -262,9 +265,11 @@ export function brushPath(i: StrokeItem): Path2D {
     smoothing: cfg.smooth,
     streamline: cfg.stream,
     simulatePressure: flat,
-    last: true,
+    // While the pen is down the tip follows the smoothed path and keeps a round end. Tapering the end and
+    // snapping to the raw last point made the tip twitch with every small mouse step.
+    last: !live,
     start: { taper: cfg.taper ? size * 1.5 : 0, cap: true },
-    end: { taper: cfg.taper ? size * 3 : 0, cap: true },
+    end: { taper: cfg.taper && !live ? size * 3 : 0, cap: true },
   });
   const path = new Path2D();
   if (o.length) {
@@ -276,7 +281,7 @@ export function brushPath(i: StrokeItem): Path2D {
     }
     path.closePath();
   }
-  outlineCache.set(i, { n: pts.length, w: i.w, b, path });
+  outlineCache.set(i, { n: pts.length, w: i.w, b, l: live, path });
   return path;
 }
 
@@ -337,6 +342,8 @@ export interface DrawSceneParams {
   marqueeRect: [number, number, number, number] | null;
   /** Points the browser expects the pen to reach next; drawn tentatively so ink keeps up with the pen. */
   livePred?: { item: StrokeItem; pts: StrokePoint[] } | null;
+  /** The stroke that is still being drawn, if any. */
+  liveItem?: object | null;
   activeTool: ToolId | string;
   onAsyncLoad: () => void;
 }
@@ -353,6 +360,7 @@ export function drawScene({
   eraserRadius,
   marqueeRect,
   livePred,
+  liveItem,
   onAsyncLoad,
 }: DrawSceneParams): void {
   // desynchronized: lets the browser paint ink straight to the screen for lower pen latency
@@ -497,9 +505,11 @@ export function drawScene({
   // Items
   const items = page.items || [];
   if (v.z >= 0.6) {
-    items.forEach((it) =>
-      drawItem(x, livePred && it === livePred.item ? { ...livePred.item, p: livePred.item.p.concat(livePred.pts) } : it, inkHex, onAsyncLoad)
-    );
+    items.forEach((it) => {
+      drawingLive = !!liveItem && it === liveItem;
+      drawItem(x, livePred && it === livePred.item ? { ...livePred.item, p: livePred.item.p.concat(livePred.pts) } : it, inkHex, onAsyncLoad);
+      drawingLive = false;
+    });
   } else {
     const x0 = -v.x / v.z;
     const y0 = -v.y / v.z;

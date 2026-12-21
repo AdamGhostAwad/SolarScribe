@@ -108,6 +108,11 @@ function toInk(ln: StrokeItem[], u: number[]): number[][][] {
   });
 }
 
+/** Alef written with a hamza above (أ) comes back as two letters, "ء ا". Hamza before alef is not a real Arabic spelling, so join them. */
+export function joinHamzaAlef(s: string): string {
+  return s.replace(/\u0621\s?\u0627/g, '\u0623');
+}
+
 async function googleCandidates(ln: StrokeItem[], LG: 'en' | 'ar'): Promise<string[]> {
   // Each request gets its own 9 s allowance, so a long note does not time out as a whole.
   const ac = new AbortController();
@@ -135,7 +140,8 @@ async function googleCandidates(ln: StrokeItem[], LG: 'en' | 'ar'): Promise<stri
     if (!r.ok) throw new Error(`online ${r.status}`);
     const j = await r.json();
     if (j[0] !== 'SUCCESS') throw new Error('online failed');
-    return ((((j[1][0] || [])[1] || []) as string[]).filter((x) => typeof x === 'string'));
+    const cands = (((j[1][0] || [])[1] || []) as string[]).filter((x) => typeof x === 'string');
+    return LG === 'ar' ? cands.map(joinHamzaAlef) : cands;
   } finally {
     clearTimeout(to);
   }

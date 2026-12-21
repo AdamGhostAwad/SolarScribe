@@ -7,6 +7,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.3.1:** smooth-ink tip no longer twitches while drawing with a mouse, أ (alef with hamza) is joined instead of reading as "ء ا".
 - **2.3.0:** two-way folder sync between the website and the desktop apps, Windows black-screen hardening (GPU-crash restart, load retry, off-screen window fix, canvas recovery, error screen), safe graphics mode, Arabic scoring fix and a recognition diagnostics command.
 - **2.2.1:** QR code sharing for small notebooks, Android opens shared links in the app, ء and آ no longer read as an English S when the Arabic reader offers them.
 - **2.2.0:** Arabic and English handwriting recognised together (dots, آ and hamza now stay with their letters), On-device only mode, language choice, landing page, social share image, corrected privacy policy, self-updating Windows installer and Linux AppImage, update notice in the Android app and the other desktop builds.
@@ -19,7 +20,11 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - The Android back button and on-screen keyboard behaviour in immersive mode have not been checked on a device.
 - The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
 
-## Needs your testing (2.3.0)
+## Needs your testing (2.3.1)
+- **Mouse ink tip:** simulated measurement shows about 42% less tip jerk; confirm it feels right on your laptop in Smooth ink, and in Pencil and Marker.
+- **أ:** joined by text rule ("ء ا" becomes أ). إ (hamza below) is not handled because alef followed by hamza is a normal word ending.
+- If the black screen is a Windows contrast theme (forced colors), tell us: the app has no rules for it yet.
+
 - **Black screen:** the cause could not be reproduced here (the app renders correctly in headless Chromium, dark mode, laptop size). 2.3.0 removes the known risky settings and adds recovery. If it still happens, say exactly when (at launch, after drawing, after sleep, one area or the whole window) and try `?safe=1`.
 - **Folder sync** with a real Google Drive/OneDrive folder, two devices, edits and deletions.
 - **Arabic** after the scoring fix: send the output of Ctrl+K → "Copy handwriting recognition details" for words that fail.
@@ -29,6 +34,8 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - Phone layouts (393x851, 412x915), the analytics dialog on short screens, and the landing-page screenshots (retake them from the current UI).
 
 ## Next
+- **Notification system** (plan written: `docs/NOTIFICATIONS-PLAN.md`, nothing built). Opt-in reminders on Android and desktop first, then a no-server announcement file.
+- **winget package** so `winget install` works (needs a manifest pull request to microsoft/winget-pkgs; no package exists yet).
 0. Android folder sync (needs the Storage Access Framework picker), and a conflict viewer that compares two versions side by side.
 1. Real Arabic handwriting benchmark and tuning of the mix chooser.
 2. Playwright smoke tests: offline reload, service-worker update, import/export.

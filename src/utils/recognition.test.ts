@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { recognizeHandwriting, resolveRecogLang, scoreCandidates, splitWords } from './recognition';
+import { joinHamzaAlef, recognizeHandwriting, resolveRecogLang, scoreCandidates, splitWords } from './recognition';
 import { groupLines } from './geometry';
 import type { StrokeItem } from '../types/solarscribe';
 
@@ -122,4 +122,15 @@ test('English-looking junk cannot beat a real Arabic reading', () => {
   const junk = scoreCandidates(['lsrtbp', 'lsrtbq', 'lsrtbp.', 'lsrtbg']); // tightly agreeing but not English
   assert.ok(ar > junk, `${ar} vs ${junk}`);
   assert.ok(scoreCandidates(['hello world', 'hello word', 'hella world']) > 0.6);
+});
+
+test('أ written as hamza + alef is joined into one letter', async () => {
+  assert.equal(joinHamzaAlef('ء ا'), 'أ');
+  assert.equal(joinHamzaAlef('ءا'), 'أ');
+  assert.equal(joinHamzaAlef('أحمد'), 'أحمد');
+  assert.equal(joinHamzaAlef('سماء'), 'سماء'); // alef then hamza is a real ending and stays
+  Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US', onLine: true }, configurable: true });
+  (globalThis as unknown as { fetch: unknown }).fetch = async () => ({ ok: true, json: async () => ['SUCCESS', [['id', ['ء ا', 'ء', 'ا']]]] });
+  const st = [mk([[0, 0], [5, 40]]), mk([[2, -12], [6, -10]])];
+  assert.equal(await recognizeHandwriting(st, st, { online: true, lang: 'ar' }), 'أ');
 });
