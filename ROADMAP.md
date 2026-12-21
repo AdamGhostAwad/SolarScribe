@@ -35,7 +35,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - Phone layouts (393x851, 412x915), the analytics dialog on short screens, and the landing-page screenshots (retake them from the current UI).
 
 ## Next
-- **winget:** watch pull request microsoft/winget-pkgs#513133; fix anything the validation bot flags (an unsigned installer may be questioned). Then add a new manifest version for each release (or automate it with the winget-releaser action).
+- **winget:** pull request microsoft/winget-pkgs#513133 passed all automated checks (manifest, URLs, policy, malware scan, test installation) and waits for a Microsoft moderator to approve the new package. After it is merged, `winget install AdamGhostAwad.Solarscribe` works; then add a manifest version for each release (or automate it with the winget-releaser action). The manifest uses `InstallerType: nullsoft` (winget's name for NSIS) and schema 1.28.0.
 - **Notification system** (plan written: `docs/NOTIFICATIONS-PLAN.md`, nothing built). Opt-in reminders on Android and desktop first, then a no-server announcement file.
 0. Android folder sync (needs the Storage Access Framework picker), and a conflict viewer that compares two versions side by side.
 1. Real Arabic handwriting benchmark and tuning of the mix chooser.
