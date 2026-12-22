@@ -3005,6 +3005,30 @@ export default function App() {
                   setPrefs(next);
                   if (msg) flashStatus(msg);
                 }}
+                onUseFavorite={(idx) => {
+                  const fav = prefs.fav[idx];
+                  if (!fav) {
+                    const nextFav = [...prefs.fav];
+                    nextFav[idx] = { t: tool === 'hl' ? 'hl' : 'pen', c: color, s: size };
+                    const next = { ...prefs, fav: nextFav };
+                    savePrefs(next);
+                    setPrefs(next);
+                    flashStatus(`Saved favourite pen ${idx + 1}`);
+                    return;
+                  }
+                  setColor(fav.c);
+                  setSize(fav.s);
+                  selectTool(fav.t);
+                  setPenSettingsOpen(false);
+                }}
+                onSaveFavorite={(idx) => {
+                  const nextFav = [...prefs.fav];
+                  nextFav[idx] = { t: tool === 'hl' ? 'hl' : 'pen', c: color, s: size };
+                  const next = { ...prefs, fav: nextFav };
+                  savePrefs(next);
+                  setPrefs(next);
+                  flashStatus(`Saved favourite pen ${idx + 1}`);
+                }}
                 onClose={() => setPenSettingsOpen(false)}
               />
             )}

@@ -1,3 +1,9 @@
+## What's new in 2.4.2
+
+- **A better phone toolbar.** It is about a fifth slimmer (68 px instead of 86 px on a 393 px screen). Nothing hides behind a sideways scroll any more: image insert, group and pen settings moved up next to the tools, and the three pen sizes now sit beside the colours.
+- **Green is a preset.** The palette is now black, red, orange, yellow, green, blue, purple, pink. Cyan replaces nothing you drew; it is still available from the custom colour picker.
+- **Favourite pens on phones** moved into Pen settings (the slider icon), because the toolbar has no room for them. Desktop is unchanged.
+
 ## What's new in 2.4.1
 
 - **Ink is back to how it felt in 2.0.** The pen and mouse drawing code is again identical to version 2.0.1. Two earlier changes made the stroke edge and tip twitch while writing, so they were removed: the Windows setting that turned off the low-latency canvas (added in 2.3.0), and the live-tip change (2.3.1). Pen prediction works for every input again.

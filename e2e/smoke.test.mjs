@@ -34,7 +34,7 @@ before(async () => {
 });
 after(async () => { await browser?.close().catch(() => {}); server?.kill(); });
 
-async function open(path = '/', { scheme = 'light', width = 1366, height = 768 } = {}) {
+async function open(path = '/', { scheme = 'light', width = 1366, height = 768, mobile = false } = {}) {
   if (!browser.connected) browser = await launch(); // a crashed browser must not fail the tests after it
   let page;
   for (let i = 0; i < 3 && !page; i++) {
@@ -44,7 +44,7 @@ async function open(path = '/', { scheme = 'light', width = 1366, height = 768 }
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
-  await page.setViewport({ width, height });
+  await page.setViewport({ width, height, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
   await page.goto(BASE + path, { waitUntil: 'networkidle0' });
   await sleep(800);
   return { page, errors };
@@ -164,5 +164,45 @@ test('Windows contrast themes: colour swatches stay visible', async () => {
   const swatches = await page.evaluate(() => [...document.querySelectorAll('button[style*="background"]')].map((b) => getComputedStyle(b).forcedColorAdjust));
   assert.ok(swatches.length >= 5, 'no colour swatches found');
   assert.ok(swatches.every((v) => v === 'none'), 'a swatch is being recoloured by the contrast theme');
+  await page.close();
+});
+
+test('phone toolbar: slim, nothing hidden behind a sideways scroll, green present', async () => {
+  for (const [w, h] of [[393, 851], [360, 740]]) {
+    const { page } = await open('/', { width: w, height: h, mobile: true });
+    const m = await page.evaluate(() => {
+      const tb = document.getElementById('tb');
+      const btns = [...tb.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0);
+      const label = (b) => b.getAttribute('aria-label') || b.title || '';
+      return {
+        height: tb.getBoundingClientRect().height,
+        scrolls: ['tb1', 'tb2scroll'].some((id) => { const e = document.getElementById(id); return e.scrollWidth > e.clientWidth + 1; }),
+        offscreen: btns.filter((b) => { const r = b.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map(label),
+        small: btns.filter((b) => { const r = b.getBoundingClientRect(); return r.width < 24 || r.height < 24; }).map(label),
+        has: ['Insert image', 'Group selected items', 'Pen settings', 'Size 2', 'Size 4', 'Size 8', 'Colour #3ed26b'].filter((k) => !btns.some((b) => label(b).startsWith(k))),
+      };
+    });
+    assert.ok(m.height <= 72, `toolbar is ${m.height}px tall at ${w}px wide`);
+    assert.equal(m.scrolls, false, `toolbar scrolls sideways at ${w}px wide`);
+    assert.deepEqual(m.offscreen, [], `controls off screen at ${w}px wide`);
+    assert.deepEqual(m.small, [], `touch targets under 24px at ${w}px wide`);
+    assert.deepEqual(m.has, [], `missing from the visible toolbar at ${w}px wide`);
+    await page.close();
+  }
+});
+
+test('desktop toolbar keeps the Group label, size dots and favourites', async () => {
+  const { page } = await open('/', { width: 1366, height: 768 });
+  const labels = await page.evaluate(() => [...document.getElementById('tb').querySelectorAll('button')].map((b) => (b.textContent.trim() || b.getAttribute('aria-label') || '')));
+  for (const want of ['Group', 'Size 2', 'Favourite pen 1', 'Pen settings', 'Insert image']) assert.ok(labels.some((l) => l.startsWith(want)), `desktop toolbar lost: ${want}`);
+  await page.close();
+});
+
+test('phone: favourite pens are in the pen settings panel', async () => {
+  const { page } = await open('/', { width: 393, height: 851, mobile: true });
+  await page.click('#pst');
+  await sleep(700);
+  const favs = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('Favourite pen') && b.getBoundingClientRect().width > 0).length);
+  assert.equal(favs, 4);
   await page.close();
 });

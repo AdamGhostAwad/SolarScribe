@@ -86,7 +86,7 @@ export const COLS = [
   '#ff5f4b',
   '#ff982e',
   '#ffe45c',
-  '#4de0f0',
+  '#3ed26b',
   '#2f7bff',
   '#553be8',
   '#d93a9e',

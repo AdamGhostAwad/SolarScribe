@@ -349,12 +349,17 @@ export const BackgroundPanel: React.FC<BgPanelProps> = ({
 /* 2. Pen Settings Panel */
 interface PenSettingsPanelProps extends ExitProps {
   prefs: Prefs;
+  /** Phones keep the four favourite pens here, because the toolbar has no room for them. */
+  onUseFavorite?: (idx: number) => void;
+  onSaveFavorite?: (idx: number) => void;
   onUpdatePrefs: (patch: Partial<Prefs>, feedback?: string) => void;
   onClose: () => void;
 }
 
 export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
   prefs,
+  onUseFavorite,
+  onSaveFavorite,
   exiting = false,
   onExited,
   onUpdatePrefs,
@@ -362,6 +367,7 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ right: number; bottom: number } | null>(null);
+  const [replacing, setReplacing] = useState(false);
 
   const onExitedRef = useRef(onExited);
   onExitedRef.current = onExited;
@@ -512,6 +518,43 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
               onChange={(v) => onUpdatePrefs({ af: v as FontKey })}
             />
           </section>
+
+          {onUseFavorite && onSaveFavorite && (
+            <section aria-label="Favourite pens" className="md:hidden flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">
+              <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Favourite pens</h3>
+              <div className="flex gap-2">
+                {prefs.fav.map((fav, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-label={fav ? `Favourite pen ${idx + 1}: tap to use` : `Favourite pen ${idx + 1} is empty: tap to save the current pen`}
+                    className="ss-focus flex-1 min-h-[44px] rounded-xl border border-[var(--bd)] bg-transparent grid place-items-center cursor-pointer"
+                    onClick={() => {
+                      if (replacing) {
+                        onSaveFavorite(idx);
+                        setReplacing(false);
+                      } else onUseFavorite(idx);
+                    }}
+                  >
+                    {fav ? (
+                      <span className="w-5 h-5 rounded-full block border border-black/15" style={{ background: fav.c === 'ink' ? 'var(--fg)' : fav.c, opacity: fav.t === 'hl' ? 0.55 : 1 }} />
+                    ) : (
+                      <span className="text-[var(--mu)] text-[18px] leading-none">+</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11.5px] text-[var(--mu)]">Tap to use a saved pen. An empty slot saves the current pen. To replace a saved pen, tap Replace, then its slot.</span>
+              <button
+                type="button"
+                className="ss-focus self-start min-h-[36px] px-3 rounded-full border border-[var(--bd)] bg-transparent text-[var(--fg)] text-[12px] cursor-pointer"
+                onClick={() => setReplacing((r) => !r)}
+                aria-pressed={replacing}
+              >
+                {replacing ? 'Tap a slot to save the current pen…' : 'Replace a saved pen'}
+              </button>
+            </section>
+          )}
 
           <section aria-label="Handwriting recognition" className="flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">
             <h3 className="m-0 text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Handwriting recognition</h3>

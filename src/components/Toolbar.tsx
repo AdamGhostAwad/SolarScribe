@@ -1,5 +1,5 @@
 /* Solarscribe · © 2026 AdamGhostAwad · All rights reserved · origin:baf465de7d920f28f0c0d3102176db859f57c8fa96c967d3d0974b7b27dadf46 */
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActiveTool, FavoritePen, ShapeKind, ToolId } from '../types/solarscribe';
 import { SSMotion } from '../utils/motion';
 import { COLS, isShapeTool, SHAPES, SIZES, TOOLS } from '../utils/theme';
@@ -238,6 +238,55 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     };
   }, []);
 
+  // On phones the image, group and settings buttons sit in the top row so nothing needs a sideways scroll.
+  const [phone, setPhone] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const m = matchMedia('(max-width: 767px)');
+    const f = () => setPhone(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  const imageBtn = (
+          <button
+            type="button"
+            onClick={() => imgInputRef.current?.click()}
+            title="Insert image · upload and resize"
+            aria-label="Insert image"
+            className={`ss-focus ${phone ? 'flex-1 min-w-0 max-w-[42px] h-[26px]' : 'w-8 h-8'} rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer active:scale-95`}
+          >
+            <ToolIcon name="image" />
+          </button>
+  );
+  const groupBtn = (
+          <button
+            type="button"
+            onClick={(e) => {
+              SSMotion.springTap(e.currentTarget);
+              onGroupSelected();
+            }}
+            title="Group selected items"
+            aria-label="Group selected items"
+            className={`ss-focus ${phone ? 'flex-1 min-w-0 max-w-[42px] h-[26px] px-0 grid place-items-center' : 'h-8 px-2.5 text-[12px] font-medium'} rounded-full text-[var(--fg)] hover:bg-[var(--sel)] whitespace-nowrap shrink-0 transition-colors cursor-pointer`}
+          >
+            {phone ? <ToolIcon name="group" /> : 'Group'}
+          </button>
+  );
+  const settingsBtn = (
+            <button
+              id="pst"
+              type="button"
+              onClick={(e) => {
+                SSMotion.springTap(e.currentTarget);
+                onOpenPenSettings();
+              }}
+              title="Pen settings"
+              aria-label="Pen settings"
+              className={`ss-focus ${phone ? 'flex-1 min-w-0 max-w-[42px] h-[26px]' : 'w-8 h-8'} rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer`}
+            >
+              <ToolIcon name="sliders" />
+            </button>
+  );
+
   return (
     <>
       <AnimatedPresence show={shapeMenuOpen}>
@@ -269,7 +318,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         id="tb"
         role="toolbar"
         aria-label="Drawing tools"
-        className="ss-surface absolute z-20 bottom-3.5 left-1/2 -translate-x-1/2 md:rounded-full max-md:rounded-[28px] md:w-max md:max-w-[calc(100%-136px)] min-w-0 max-md:w-[calc(100%-16px)] max-md:max-w-none px-2.5 py-1.5 flex items-center max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:px-2 max-md:py-1.5 max-md:bottom-[max(8px,var(--sb))]"
+        className="ss-surface absolute z-20 bottom-3.5 left-1/2 -translate-x-1/2 md:rounded-full max-md:rounded-[28px] md:w-max md:max-w-[calc(100%-136px)] min-w-0 max-md:w-[calc(100%-16px)] max-md:max-w-none px-2.5 py-1.5 flex items-center max-md:flex-col max-md:items-stretch max-md:gap-0.5 max-md:px-2 max-md:py-[3px] max-md:bottom-[max(8px,var(--sb))]"
       >
         {/* Group 1: Tools with GSAP sliding active indicator */}
         <div
@@ -296,7 +345,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 title={label}
                 aria-label={label}
                 aria-pressed={active}
-                className={`ss-focus relative z-10 w-8 h-8 max-md:w-9 max-md:h-9 rounded-full grid place-items-center shrink-0 transition-colors duration-200 cursor-pointer ${
+                className={`ss-focus relative z-10 w-8 h-8 max-md:flex-1 max-md:min-w-0 max-md:max-w-[42px] max-md:h-[26px] rounded-full grid place-items-center md:shrink-0 transition-colors duration-200 cursor-pointer ${
                   active ? 'text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
                 }`}
               >
@@ -304,6 +353,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               </button>
             );
           })}
+          {phone && (
+            <>
+              {imageBtn}
+              {groupBtn}
+              {settingsBtn}
+            </>
+          )}
         </div>
 
         <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-2 shrink-0 max-md:hidden" aria-hidden="true" />
@@ -311,14 +367,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {/* Group 2: Colors, Objects, Sizes, Favorites & Pen Settings */}
         <div
           id="tb2"
-          className="flex min-w-0 flex-1 items-center max-md:flex-none max-md:w-full max-md:border-t max-md:border-[var(--bd)] max-md:pt-1.5 max-md:pb-1"
+          className="flex min-w-0 flex-1 items-center max-md:flex-none max-md:w-full max-md:border-t max-md:border-[var(--bd)] max-md:pt-1 max-md:pb-0.5"
         >
           <div
             id="tb2scroll"
-            className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto ss-no-scrollbar py-0.5"
+            className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto ss-no-scrollbar py-0.5 max-md:py-0 max-md:overflow-visible max-md:justify-between"
           >
           {/* Ink swatches */}
-          <div className="flex items-center gap-1.5 pl-1.5 pr-1 py-0.5 shrink-0">
+          <div className="flex items-center gap-1.5 pl-1.5 pr-1 py-0.5 max-md:py-0 shrink-0 max-md:shrink max-md:min-w-0 max-md:flex-1 max-md:justify-between max-md:gap-0 max-md:px-1">
             {COLS.map((c) => {
               const active = color === c;
               const bg = c === 'ink' ? 'linear-gradient(135deg,#1d1d1f 50%,#f5f5f7 50%)' : c;
@@ -334,7 +390,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   title={`Colour ${c}`}
                   aria-pressed={active}
                   style={{ background: bg }}
-                  className={`ss-focus w-[18px] h-[18px] max-md:w-5 max-md:h-5 rounded-full shrink-0 cursor-pointer transition-transform duration-200 ${
+                  className={`ss-focus w-[18px] h-[18px] max-md:w-[26px] max-md:h-auto max-md:aspect-square max-md:min-w-[18px] rounded-full md:shrink-0 cursor-pointer transition-transform duration-200 ${
                     active
                       ? 'ss-color-selected scale-105'
                       : 'shadow-[inset_0_0_0_1px_rgba(0,0,0,0.22)] hover:scale-110'
@@ -353,7 +409,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title="Custom colour"
               aria-label="Custom colour"
               aria-pressed={isCustomColor}
-              className={`ss-focus relative w-[18px] h-[18px] max-md:w-5 max-md:h-5 rounded-full shrink-0 grid place-items-center cursor-pointer transition-transform duration-200 ${
+              className={`ss-focus relative w-[18px] h-[18px] max-md:w-[26px] max-md:h-auto max-md:aspect-square max-md:min-w-[18px] rounded-full md:shrink-0 grid place-items-center cursor-pointer transition-transform duration-200 ${
                 isCustomColor
                   ? 'ss-color-selected'
                   : 'hover:scale-110'
@@ -374,15 +430,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-1 shrink-0" aria-hidden="true" />
 
           {/* Insert image & selection actions */}
-          <button
-            type="button"
-            onClick={() => imgInputRef.current?.click()}
-            title="Insert image · upload and resize"
-            aria-label="Insert image"
-            className="ss-focus w-8 h-8 rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer active:scale-95"
-          >
-            <ToolIcon name="image" />
-          </button>
+          {!phone && imageBtn}
           <input
             ref={imgInputRef}
             id="imgfile"
@@ -397,20 +445,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             }}
           />
 
-          <button
-            type="button"
-            onClick={(e) => {
-              SSMotion.springTap(e.currentTarget);
-              onGroupSelected();
-            }}
-            title="Group selected items"
-            aria-label="Group selected items"
-            className="ss-focus h-8 px-2.5 rounded-full text-[12px] font-medium text-[var(--fg)] hover:bg-[var(--sel)] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            Group
-          </button>
+          {!phone && groupBtn}
 
-          <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-1 shrink-0" aria-hidden="true" />
+          <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-1 shrink-0 max-md:hidden" aria-hidden="true" />
 
           {/* Stroke sizes */}
           <div className="flex items-center gap-0.5 shrink-0">
@@ -428,7 +465,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   title={`Size ${s}`}
                   aria-label={`Size ${s}`}
                   aria-pressed={active}
-                  className={`ss-focus w-8 h-8 rounded-full grid place-items-center shrink-0 transition-colors duration-200 cursor-pointer ${
+                  className={`ss-focus w-8 h-8 max-md:h-[26px] rounded-full grid place-items-center shrink-0 transition-colors duration-200 cursor-pointer ${
                     active
                       ? 'bg-[color-mix(in_srgb,var(--ac)_18%,transparent)]'
                       : 'hover:bg-[var(--sel)]/70'
@@ -452,7 +489,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </div>
 
           {/* 4 Favourite Pen Slots */}
-          <div className="flex shrink-0 items-center gap-0.5 border-l border-[var(--bd)] pl-1 ml-1">
+          <div className="flex shrink-0 items-center gap-0.5 border-l border-[var(--bd)] pl-1 ml-1 max-md:hidden">
             <div className="flex items-center gap-0.5 shrink-0">
             {favorites.map((fav, idx) => (
               <button
@@ -497,19 +534,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             ))}
             </div>
 
-            <button
-              id="pst"
-              type="button"
-              onClick={(e) => {
-                SSMotion.springTap(e.currentTarget);
-                onOpenPenSettings();
-              }}
-              title="Pen settings"
-              aria-label="Pen settings"
-              className="ss-focus w-8 h-8 rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer"
-            >
-              <ToolIcon name="sliders" />
-            </button>
+            {!phone && settingsBtn}
           </div>
         </div>
       </div>
