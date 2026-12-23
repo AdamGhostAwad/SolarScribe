@@ -20,6 +20,7 @@ No account. No install. Your notes stay on your device.
 - **Zoom and pan forever** on an infinite canvas (pinch, `Ctrl` + scroll, or hold `Space` and drag)
 - **Pens, highlighter and eraser**, plus a favourites bar for the pens you use most
 - **Draw clean shapes**: hold your pen still at the end of a line or circle and it snaps into place
+- **Samsung-Notes-style tools:** a scrolling phone toolbar whose settings open from the selected tool, **Change style** for selected ink, and a fading **laser pointer**
 - **Share small notebooks as a link or a QR code**, no server involved
 - **Sync between devices through a folder you choose** (Drive, OneDrive, iCloud, Syncthing); nothing is uploaded by Solarscribe, conflicts keep both versions
 - **Turn handwriting into text**, in English and Arabic, even mixed in the same note
