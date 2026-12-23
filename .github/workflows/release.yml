@@ -112,7 +112,7 @@ jobs:
     needs: [desktop, android]
     # Publish whatever built. If a platform job fails (for example GitHub has no macOS runner free), the
     # others are still released; re-running the failed job later re-runs this job and adds the missing files.
-    if: ${{ !cancelled() && needs.android.result == 'success' && (needs.desktop.result == 'success' || needs.desktop.result == 'failure') }}
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.desktop.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
