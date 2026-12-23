@@ -110,6 +110,9 @@ jobs:
 
   release:
     needs: [desktop, android]
+    # Publish whatever built. If a platform job fails (for example GitHub has no macOS runner free), the
+    # others are still released; re-running the failed job later re-runs this job and adds the missing files.
+    if: ${{ !cancelled() && needs.android.result == 'success' && (needs.desktop.result == 'success' || needs.desktop.result == 'failure') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -130,10 +133,16 @@ jobs:
       - name: Checksums
         working-directory: assets
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release notes (mention any platform that is missing)
+        run: |
+          cp .github/release-body.md body.md
+          if [ "${{ needs.desktop.result }}" != "success" ]; then
+            printf '\n> **Note:** one desktop build (most likely macOS) did not finish for this release because GitHub had no free build machine. It will be added to this release as soon as it builds.\n' >> body.md
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
           name: Solarscribe ${{ env.TAG }}
-          body_path: .github/release-body.md
+          body_path: body.md
           generate_release_notes: true
           files: assets/*
