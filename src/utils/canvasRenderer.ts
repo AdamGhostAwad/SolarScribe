@@ -1,6 +1,7 @@
 /* Solarscribe · © 2026 AdamGhostAwad · All rights reserved · origin:baf465de7d920f28f0c0d3102176db859f57c8fa96c967d3d0974b7b27dadf46 */
 import { getStroke } from 'perfect-freehand';
 import { safeGraphics } from './safeMode';
+import { drawLasers, LaserStroke } from './laser';
 import {
   CanvasItem,
   Notebook,
@@ -337,6 +338,8 @@ export interface DrawSceneParams {
   marqueeRect: [number, number, number, number] | null;
   /** Points the browser expects the pen to reach next; drawn tentatively so ink keeps up with the pen. */
   livePred?: { item: StrokeItem; pts: StrokePoint[] } | null;
+  /** Fading laser-pointer lines (never saved). */
+  lasers?: LaserStroke[];
   activeTool: ToolId | string;
   onAsyncLoad: () => void;
 }
@@ -353,6 +356,7 @@ export function drawScene({
   eraserRadius,
   marqueeRect,
   livePred,
+  lasers,
   onAsyncLoad,
 }: DrawSceneParams): void {
   // desynchronized: lets the browser paint ink straight to the screen for lower pen latency
@@ -548,6 +552,9 @@ export function drawScene({
     x.strokeStyle = isDarkCanvas ? 'rgba(255,255,255,.82)' : 'rgba(0,0,0,.65)';
     x.stroke();
   }
+
+  // Laser pointer: fading lines that are not part of the notebook
+  if (lasers && lasers.length) drawLasers(x, lasers, performance.now(), v.z);
 
   // Marquee box
   if (marqueeRect) {

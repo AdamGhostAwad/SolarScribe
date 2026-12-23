@@ -27,6 +27,17 @@ interface ToolbarProps {
   onOpenPenSettings: () => void;
   onSetEraserPart: (part: boolean) => void;
   onSetEraserSize: (size: number) => void;
+  /** Which tool's settings are open (phones open them by tapping the tool that is already selected). */
+  toolMenu: string | null;
+  brush: string;
+  laserColor: string;
+  /** Look of the first selected item, shown in the Change style panel. */
+  styleBase: { c: string; w: number; b: string } | null;
+  onBrush: (b: string) => void;
+  onLaserColor: (c: string) => void;
+  onCloseMenu: () => void;
+  onChangeStyle: () => void;
+  onRestyle: (patch: { c?: string; w?: number; b?: string }) => void;
 }
 
 const ShapePickerPopup: React.FC<{
@@ -92,6 +103,104 @@ const ShapePickerPopup: React.FC<{
             </button>
           );
         })}
+      </div>
+    </div>
+  );
+};
+
+const LASER_COLORS = ['#ff3b30', '#34c759', '#2f7bff', '#ffcc00', '#d93a9e'];
+const BRUSHES: [string, string][] = [
+  ['fn', 'Fountain'],
+  ['pc', 'Pencil'],
+  ['mk', 'Marker'],
+];
+
+/** Settings of one tool (or of the Change style action). Opens above the toolbar. */
+const ToolOptionsPopup: React.FC<{
+  kind: string;
+  color: string;
+  size: number;
+  brush: string;
+  laserColor: string;
+  exiting: boolean;
+  onExited: () => void;
+  onPickColor: (c: string) => void;
+  onPickSize: (s: number) => void;
+  onPickBrush: (b: string) => void;
+  onLaserColor: (c: string) => void;
+  onCustomColor?: () => void;
+  onMore: () => void;
+}> = ({ kind, color, size, brush, laserColor, exiting, onExited, onPickColor, onPickSize, onPickBrush, onLaserColor, onCustomColor, onMore }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const onExitedRef = useRef(onExited);
+  onExitedRef.current = onExited;
+  useEffect(() => {
+    const el = ref.current;
+    if (!exiting) SSMotion.popIn(el, { y: 10, scale: 0.94, origin: 'bottom center', duration: 0.26 });
+    else SSMotion.popOut(el, () => onExitedRef.current(), { y: 8, scale: 0.95, duration: 0.16 });
+  }, [exiting]);
+
+  const titles: Record<string, string> = { pen: 'Pen', hl: 'Highlighter', tx: 'Text colour', laser: 'Laser pointer', style: 'Change style of the selection' };
+  const showBrush = kind === 'pen' || kind === 'style';
+  const showColors = kind !== 'laser';
+  const showSize = kind === 'pen' || kind === 'hl' || kind === 'style';
+  const isCustom = !(COLS as readonly string[]).includes(color);
+  return (
+    <div className={`absolute z-20 bottom-[72px] max-md:bottom-[64px] left-1/2 -translate-x-1/2 w-[min(360px,calc(100%-16px))] ${exiting ? 'pointer-events-none' : ''}`}>
+      <div id="topt" ref={ref} role="group" aria-label={`${titles[kind] || 'Tool'} settings`} className="ss-surface ss-anim flex flex-col gap-2.5 p-3 rounded-[24px]">
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">{titles[kind]}</div>
+        {showBrush && (
+          <div className="flex gap-1.5" role="group" aria-label="Pen type">
+            {BRUSHES.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={brush === k} onClick={() => onPickBrush(k)}
+                className={`ss-focus flex-1 min-h-[36px] rounded-full text-[12px] font-medium cursor-pointer transition-colors ${brush === k ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] border border-[var(--bd)] bg-transparent'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {showColors && (
+          <div className="flex items-center justify-between gap-1" role="group" aria-label="Colour">
+            {COLS.map((c) => (
+              <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={c === color} onClick={() => onPickColor(c)}
+                className={`ss-focus w-8 h-8 rounded-full cursor-pointer border border-black/15 ${c === color ? 'ring-2 ring-offset-2 ring-[var(--ac)] ring-offset-[var(--card,transparent)]' : ''}`}
+                style={{ background: c === 'ink' ? 'linear-gradient(135deg,#1d1d1f 50%,#f5f5f7 50%)' : c }} />
+            ))}
+            {onCustomColor && (
+              <button type="button" aria-label="Custom colour" aria-pressed={isCustom} onClick={onCustomColor}
+                className={`ss-focus w-8 h-8 rounded-full cursor-pointer border border-black/15 ${isCustom ? 'ring-2 ring-offset-2 ring-[var(--ac)]' : ''}`}
+                style={{ background: isCustom ? color : 'conic-gradient(#f43,#fa3,#fe5,#4d6,#3cf,#35f,#a3f,#f4a,#f43)' }} />
+            )}
+          </div>
+        )}
+        {kind === 'laser' && (
+          <>
+            <div className="flex items-center gap-3" role="group" aria-label="Laser colour">
+              {LASER_COLORS.map((c) => (
+                <button key={c} type="button" aria-label={`Laser colour ${c}`} aria-pressed={c === laserColor} onClick={() => onLaserColor(c)}
+                  className={`ss-focus w-9 h-9 rounded-full cursor-pointer border border-black/15 ${c === laserColor ? 'ring-2 ring-offset-2 ring-[var(--ac)]' : ''}`}
+                  style={{ background: c }} />
+              ))}
+            </div>
+            <p className="m-0 text-[12px] text-[var(--mu)]">Draw to point at something. The line fades after about two seconds and is never saved.</p>
+          </>
+        )}
+        {showSize && (
+          <div className="flex items-center gap-2" role="group" aria-label="Thickness">
+            {SIZES.map((s) => (
+              <button key={s} type="button" aria-label={`Size ${s}`} aria-pressed={size === s} onClick={() => onPickSize(s)}
+                className={`ss-focus w-10 h-10 rounded-full grid place-items-center cursor-pointer ${size === s ? 'bg-[var(--sel)]' : ''}`}>
+                <span className="rounded-full block bg-[var(--fg)]" style={{ width: 4 + s * 1.6, height: 4 + s * 1.6 }} />
+              </button>
+            ))}
+            <input type="range" min={1} max={24} value={size} onChange={(e) => onPickSize(Number(e.target.value))} aria-label="Thickness" className="flex-1 accent-[var(--ac)] cursor-pointer" />
+          </div>
+        )}
+        {(kind === 'pen' || kind === 'hl') && (
+          <button type="button" onClick={onMore} className="ss-focus self-start min-h-[36px] px-3 rounded-full border border-[var(--bd)] bg-transparent text-[var(--fg)] text-[12px] cursor-pointer">
+            More settings, favourites and handwriting
+          </button>
+        )}
       </div>
     </div>
   );
@@ -196,6 +305,15 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onOpenPenSettings,
   onSetEraserPart,
   onSetEraserSize,
+  toolMenu,
+  brush,
+  laserColor,
+  styleBase,
+  onBrush,
+  onLaserColor,
+  onCloseMenu,
+  onChangeStyle,
+  onRestyle,
 }) => {
   const imgInputRef = useRef<HTMLInputElement>(null);
   const tb1Ref = useRef<HTMLDivElement>(null);
@@ -246,13 +364,66 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     m.addEventListener('change', f);
     return () => m.removeEventListener('change', f);
   }, []);
+  // Row 1 scrolls sideways on phones; the edges fade so it is obvious there is more.
+  const [edge, setEdge] = useState({ l: false, r: true });
+  useEffect(() => {
+    const el = tb1Ref.current;
+    if (!el) return;
+    const upd = () => setEdge({ l: el.scrollLeft > 4, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    upd();
+    el.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    return () => {
+      el.removeEventListener('scroll', upd);
+      window.removeEventListener('resize', upd);
+    };
+  }, [phone]);
+  useEffect(() => {
+    if (phone) (tb1Ref.current?.querySelector(`[data-t="${activeToolId}"]`) as HTMLElement | null)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [activeToolId, phone]);
+  const menuKind = toolMenu && (toolMenu === 'style' || (phone && ['pen', 'hl', 'tx', 'laser'].includes(toolMenu))) ? toolMenu : null;
+  const lastKind = useRef('pen');
+  if (menuKind) lastKind.current = menuKind;
+  const menuOpen = !!toolMenu && (menuKind !== null || (phone && toolMenu === 'er'));
+  useEffect(() => {
+    if (!menuOpen) return;
+    const away = (e: Event) => {
+      const t = e.target as Element | null;
+      if (t && (t.closest('#topt') || t.closest('#tb') || t.closest('#erp'))) return;
+      onCloseMenu();
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onCloseMenu();
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menuOpen, onCloseMenu]);
+
+  const styleBtn = (
+    <button
+      type="button"
+      onClick={(e) => {
+        SSMotion.springTap(e.currentTarget);
+        onChangeStyle();
+      }}
+      title="Change style of the selected items"
+      aria-label="Change style of the selected items"
+      aria-pressed={toolMenu === 'style'}
+      className={`ss-focus ${phone ? 'w-[42px] h-9 px-0 grid place-items-center shrink-0' : 'h-8 px-2.5 text-[12px] font-medium'} rounded-full text-[var(--fg)] hover:bg-[var(--sel)] whitespace-nowrap transition-colors cursor-pointer ${toolMenu === 'style' ? 'bg-[var(--sel)]' : ''}`}
+    >
+      {phone ? <ToolIcon name="style" /> : 'Style'}
+    </button>
+  );
+
   const imageBtn = (
           <button
             type="button"
             onClick={() => imgInputRef.current?.click()}
             title="Insert image · upload and resize"
             aria-label="Insert image"
-            className={`ss-focus ${phone ? 'flex-1 min-w-0 max-w-[42px] h-[26px]' : 'w-8 h-8'} rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer active:scale-95`}
+            className={`ss-focus ${phone ? 'w-[44px] h-9 shrink-0' : 'w-8 h-8'} rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer active:scale-95`}
           >
             <ToolIcon name="image" />
           </button>
@@ -266,7 +437,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             }}
             title="Group selected items"
             aria-label="Group selected items"
-            className={`ss-focus ${phone ? 'flex-1 min-w-0 max-w-[42px] h-[26px] px-0 grid place-items-center' : 'h-8 px-2.5 text-[12px] font-medium'} rounded-full text-[var(--fg)] hover:bg-[var(--sel)] whitespace-nowrap shrink-0 transition-colors cursor-pointer`}
+            className={`ss-focus ${phone ? 'w-[44px] h-9 shrink-0 px-0 grid place-items-center' : 'h-8 px-2.5 text-[12px] font-medium'} rounded-full text-[var(--fg)] hover:bg-[var(--sel)] whitespace-nowrap shrink-0 transition-colors cursor-pointer`}
           >
             {phone ? <ToolIcon name="group" /> : 'Group'}
           </button>
@@ -281,7 +452,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               }}
               title="Pen settings"
               aria-label="Pen settings"
-              className={`ss-focus ${phone ? 'flex-1 min-w-0 max-w-[42px] h-[26px]' : 'w-8 h-8'} rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer`}
+              className={`ss-focus ${phone ? 'w-[44px] h-9 shrink-0' : 'w-8 h-8'} rounded-full grid place-items-center text-[var(--fg)] hover:bg-[var(--sel)] shrink-0 transition-colors cursor-pointer`}
             >
               <ToolIcon name="sliders" />
             </button>
@@ -300,7 +471,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         )}
       </AnimatedPresence>
 
-      <AnimatedPresence show={activeTool === 'er'}>
+      <AnimatedPresence show={activeTool === 'er' && (!phone || toolMenu === 'er')}>
         {({ exiting, finishExit }) => (
           <EraserOptionsPopup
             eraserModePart={eraserModePart}
@@ -311,6 +482,33 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             onSetEraserSize={onSetEraserSize}
           />
         )}
+      </AnimatedPresence>
+
+      <AnimatedPresence show={menuKind !== null}>
+        {({ exiting, finishExit }) => {
+          const k = lastKind.current;
+          const st = k === 'style';
+          return (
+            <ToolOptionsPopup
+              kind={k}
+              color={st ? styleBase?.c ?? color : color}
+              size={st ? styleBase?.w ?? size : size}
+              brush={st ? styleBase?.b ?? brush : brush}
+              laserColor={laserColor}
+              exiting={exiting}
+              onExited={finishExit}
+              onPickColor={st ? (c) => onRestyle({ c }) : onSelectColor}
+              onPickSize={st ? (w) => onRestyle({ w }) : onSelectSize}
+              onPickBrush={st ? (b) => onRestyle({ b }) : onBrush}
+              onLaserColor={onLaserColor}
+              onCustomColor={st ? undefined : onOpenCustomColor}
+              onMore={() => {
+                onCloseMenu();
+                onOpenPenSettings();
+              }}
+            />
+          );
+        }}
       </AnimatedPresence>
 
       {/* Bottom Drafting Dock */}
@@ -324,7 +522,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <div
           id="tb1"
           ref={tb1Ref}
-          className="relative flex shrink-0 items-center gap-0.5 max-md:justify-around max-md:overflow-x-auto max-md:ss-no-scrollbar"
+          className="relative flex shrink-0 items-center gap-0.5 max-md:justify-start max-md:gap-1 max-md:w-full max-md:overflow-x-auto max-md:ss-no-scrollbar"
+          style={phone ? { maskImage: `linear-gradient(to right, ${edge.l ? 'transparent 0, #000 28px' : '#000 0'}, ${edge.r ? '#000 calc(100% - 34px), transparent' : '#000 100%'})`, WebkitMaskImage: `linear-gradient(to right, ${edge.l ? 'transparent 0, #000 28px' : '#000 0'}, ${edge.r ? '#000 calc(100% - 34px), transparent' : '#000 100%'})` } : undefined}
         >
           <span
             ref={toolPillRef}
@@ -345,7 +544,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 title={label}
                 aria-label={label}
                 aria-pressed={active}
-                className={`ss-focus relative z-10 w-8 h-8 max-md:flex-1 max-md:min-w-0 max-md:max-w-[42px] max-md:h-[26px] rounded-full grid place-items-center md:shrink-0 transition-colors duration-200 cursor-pointer ${
+                className={`ss-focus relative z-10 w-8 h-8 max-md:w-[44px] max-md:h-9 max-md:shrink-0 rounded-full grid place-items-center md:shrink-0 transition-colors duration-200 cursor-pointer ${
                   active ? 'text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
                 }`}
               >
@@ -357,17 +556,35 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <>
               {imageBtn}
               {groupBtn}
+              {styleBtn}
               {settingsBtn}
             </>
           )}
         </div>
+
+        {phone && (edge.r || edge.l) && (
+          <>
+            {edge.l && (
+              <button type="button" aria-label="Show earlier tools" onClick={() => tb1Ref.current?.scrollBy({ left: -200, behavior: 'smooth' })}
+                className="ss-focus absolute left-1.5 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full grid place-items-center bg-[var(--sel)] text-[var(--fg)] cursor-pointer">
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
+            )}
+            {edge.r && (
+              <button type="button" aria-label="Show more tools" onClick={() => tb1Ref.current?.scrollBy({ left: 200, behavior: 'smooth' })}
+                className="ss-focus absolute right-1.5 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full grid place-items-center bg-[var(--sel)] text-[var(--fg)] cursor-pointer">
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+            )}
+          </>
+        )}
 
         <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-2 shrink-0 max-md:hidden" aria-hidden="true" />
 
         {/* Group 2: Colors, Objects, Sizes, Favorites & Pen Settings */}
         <div
           id="tb2"
-          className="flex min-w-0 flex-1 items-center max-md:flex-none max-md:w-full max-md:border-t max-md:border-[var(--bd)] max-md:pt-1 max-md:pb-0.5"
+          className="flex min-w-0 flex-1 items-center max-md:hidden"
         >
           <div
             id="tb2scroll"
@@ -446,6 +663,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           />
 
           {!phone && groupBtn}
+          {!phone && styleBtn}
 
           <div className="w-[1px] h-[18px] bg-[var(--bd)] mx-1 shrink-0 max-md:hidden" aria-hidden="true" />
 

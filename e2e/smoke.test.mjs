@@ -167,42 +167,104 @@ test('Windows contrast themes: colour swatches stay visible', async () => {
   await page.close();
 });
 
-test('phone toolbar: slim, nothing hidden behind a sideways scroll, green present', async () => {
+const px = (page, rule) => page.evaluate((r) => {
+  const c = document.querySelector('canvas'); const g = c.getContext('2d', { willReadFrequently: true });
+  const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (new Function('r', 'g', 'b', 'return ' + r)(d[i], d[i + 1], d[i + 2])) n++;
+  return n;
+}, rule);
+const tap = (page, sel) => page.evaluate((q) => document.querySelector(q)?.click(), sel);
+const scribble = async (page, x, y) => { await page.mouse.move(x, y); await page.mouse.down(); for (let i = 0; i < 24; i++) await page.mouse.move(x + i * 7, y + Math.sin(i / 3) * 25); await page.mouse.up(); };
+
+test('phone toolbar: one slim scrolling row, every tool reachable, arrows show there is more', async () => {
   for (const [w, h] of [[393, 851], [360, 740]]) {
-    const { page } = await open('/', { width: w, height: h, mobile: true });
+    const { page, errors } = await open('/', { width: w, height: h, mobile: true });
     const m = await page.evaluate(() => {
-      const tb = document.getElementById('tb');
-      const btns = [...tb.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0);
-      const label = (b) => b.getAttribute('aria-label') || b.title || '';
-      return {
-        height: tb.getBoundingClientRect().height,
-        scrolls: ['tb1', 'tb2scroll'].some((id) => { const e = document.getElementById(id); return e.scrollWidth > e.clientWidth + 1; }),
-        offscreen: btns.filter((b) => { const r = b.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map(label),
-        small: btns.filter((b) => { const r = b.getBoundingClientRect(); return r.width < 24 || r.height < 24; }).map(label),
-        has: ['Insert image', 'Group selected items', 'Pen settings', 'Size 2', 'Size 4', 'Size 8', 'Colour #3ed26b'].filter((k) => !btns.some((b) => label(b).startsWith(k))),
-      };
+      const tb = document.getElementById('tb'); const row = document.getElementById('tb1');
+      const labels = [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') || b.title);
+      const inView = [...row.querySelectorAll('button[data-t]')].slice(0, 6).every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
+      return { height: tb.getBoundingClientRect().height, scrolls: row.scrollWidth > row.clientWidth, labels, inView, arrow: !!document.querySelector('button[aria-label="Show more tools"]'), small: [...row.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 30).length };
     });
-    assert.ok(m.height <= 72, `toolbar is ${m.height}px tall at ${w}px wide`);
-    assert.equal(m.scrolls, false, `toolbar scrolls sideways at ${w}px wide`);
-    assert.deepEqual(m.offscreen, [], `controls off screen at ${w}px wide`);
-    assert.deepEqual(m.small, [], `touch targets under 24px at ${w}px wide`);
-    assert.deepEqual(m.has, [], `missing from the visible toolbar at ${w}px wide`);
+    assert.ok(m.height <= 52, `toolbar is ${m.height}px tall at ${w}px wide`);
+    assert.ok(m.scrolls, 'the row should scroll sideways');
+    assert.ok(m.arrow, 'no visible arrow showing that there are more tools');
+    assert.ok(m.inView, 'the first six tools are not all visible');
+    assert.equal(m.small, 0, 'a toolbar button is too short to tap');
+    for (const want of ['Select', 'Hand', 'Pen', 'Highlighter', 'Eraser', 'Text', 'Shapes', 'Laser pointer', 'Insert image', 'Group selected items', 'Change style of the selected items', 'Pen settings']) {
+      assert.ok(m.labels.some((l) => l && l.startsWith(want)), `missing from the toolbar: ${want}`);
+    }
+    await page.evaluate(() => document.querySelector('button[aria-label="Show more tools"]').click());
+    await sleep(600);
+    assert.ok(await page.evaluate(() => document.getElementById('tb1').scrollLeft > 40), 'the arrow did not scroll the row');
+    assert.deepEqual(errors, []);
     await page.close();
   }
+});
+
+test('phone: tapping the selected tool opens its settings; green is a preset and it draws green', async () => {
+  const { page } = await open('/', { width: 393, height: 851, mobile: true });
+  await tap(page, '[data-t="pen"]');
+  await sleep(600);
+  assert.ok(await page.$('#topt'), 'pen settings did not open');
+  const names = await page.evaluate(() => [...document.querySelectorAll('#topt button')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
+  for (const want of ['Fountain', 'Pencil', 'Marker', 'Colour #3ed26b', 'Size 2', 'Size 4', 'Size 8']) assert.ok(names.includes(want), `pen settings lack: ${want}`);
+  await tap(page, '#topt button[aria-label="Colour #3ed26b"]');
+  await page.mouse.click(60, 140); // tap outside closes it
+  await sleep(500);
+  assert.equal(await page.$('#topt'), null, 'settings did not close');
+  await scribble(page, 80, 330);
+  await sleep(300);
+  assert.ok((await px(page, 'g > 150 && r < 120 && b < 150')) > 150, 'no green ink was drawn');
+  // eraser: the first tap only selects, the second opens its settings
+  await tap(page, '[data-t="er"]'); await sleep(500);
+  assert.equal(await page.$('#erp'), null, 'eraser settings opened on the first tap');
+  await tap(page, '[data-t="er"]'); await sleep(600);
+  assert.ok(await page.$('#erp'), 'eraser settings did not open on the second tap');
+  await page.close();
+});
+
+test('laser pointer draws a line that fades away and is never saved', async () => {
+  const { page } = await open('/', { width: 1100, height: 700 });
+  await page.keyboard.press('8');
+  await sleep(300);
+  await scribble(page, 400, 450);
+  await sleep(150);
+  const fresh = await px(page, 'r > 200 && g < 110 && b < 110');
+  await sleep(2600);
+  const later = await px(page, 'r > 200 && g < 110 && b < 110');
+  assert.ok(fresh > 500, `laser line not drawn (${fresh})`);
+  assert.ok(later < fresh * 0.1, `laser line did not fade (${fresh} -> ${later})`);
+  const undoDisabled = await page.evaluate(() => document.querySelector('button[aria-label^="Undo"]')?.disabled ?? true);
+  assert.ok(undoDisabled, 'the laser line was put into undo');
+  await page.close();
+});
+
+test('Change style recolours the selected ink, and undo brings the old colour back', async () => {
+  const { page } = await open('/', { width: 1100, height: 700 });
+  await page.keyboard.press('3');
+  await scribble(page, 400, 520);
+  await sleep(300);
+  const redRule = 'r > 200 && g < 110 && b < 110';
+  assert.equal(await px(page, redRule) < 400, true, 'there is already red on the page');
+  await page.keyboard.press('1'); // select tool
+  await page.mouse.move(380, 470); await page.mouse.down(); await page.mouse.move(620, 580, { steps: 6 }); await page.mouse.up();
+  await sleep(300);
+  await tap(page, 'button[aria-label="Change style of the selected items"]');
+  await sleep(500);
+  await tap(page, '#topt button[aria-label="Colour #ff5f4b"]');
+  await sleep(300);
+  const red = await px(page, 'r > 200 && g < 130 && b < 120');
+  assert.ok(red > 300, `the selected stroke did not turn red (${red})`);
+  await page.keyboard.down('Control'); await page.keyboard.press('z'); await page.keyboard.up('Control');
+  await sleep(400);
+  const back = await px(page, 'r > 200 && g < 130 && b < 120');
+  assert.ok(back < red * 0.3, `undo did not restore the colour (${red} -> ${back})`);
+  await page.close();
 });
 
 test('desktop toolbar keeps the Group label, size dots and favourites', async () => {
   const { page } = await open('/', { width: 1366, height: 768 });
   const labels = await page.evaluate(() => [...document.getElementById('tb').querySelectorAll('button')].map((b) => (b.textContent.trim() || b.getAttribute('aria-label') || '')));
   for (const want of ['Group', 'Size 2', 'Favourite pen 1', 'Pen settings', 'Insert image']) assert.ok(labels.some((l) => l.startsWith(want)), `desktop toolbar lost: ${want}`);
-  await page.close();
-});
-
-test('phone: favourite pens are in the pen settings panel', async () => {
-  const { page } = await open('/', { width: 393, height: 851, mobile: true });
-  await page.click('#pst');
-  await sleep(700);
-  const favs = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') || '').startsWith('Favourite pen') && b.getBoundingClientRect().width > 0).length);
-  assert.equal(favs, 4);
   await page.close();
 });

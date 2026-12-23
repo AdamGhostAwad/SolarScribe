@@ -6,7 +6,8 @@ export type ToolId =
   | 'hl'
   | 'er'
   | 'tx'
-  | 'shape';
+  | 'shape'
+  | 'laser';
 
 export type ShapeKind =
   | 'rect'
@@ -193,6 +194,7 @@ export interface Prefs {
   tg: number; // two-finger tap = undo, three-finger tap = redo (0|1)
   br: string; // pen style: 'ink' classic | 'fn' smooth ink | 'pc' pencil | 'mk' marker
   pm: number; // palm rejection: ignore touches while a pen is near (0|1)
+  lc: string; // laser pointer colour
   rm: number; // handwriting recognition: 1 = may use Google online recognition, 0 = on-device only
   rl: string; // recognition language: 'mix' (Arabic + English together) | 'en' | 'ar'
 }

@@ -101,6 +101,7 @@ export const TOOLS: [ToolId, string][] = [
   ['er', 'Eraser (5 / E)'],
   ['tx', 'Text (6 / T)'],
   ['shape', 'Shapes (7 / S)'],
+  ['laser', 'Laser pointer (8)'],
 ];
 
 export const SHAPES: [ShapeKind, string][] = [

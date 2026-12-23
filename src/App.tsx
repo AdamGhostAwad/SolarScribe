@@ -61,6 +61,7 @@ import { importPdfFile, recognizeHandwriting, recogDebug, resolveRecogLang } fro
 import { autoWarmOffline, warmOffline } from './utils/offline';
 import { checkAppUpdate } from './utils/updateCheck';
 import { QrDialog } from './components/QrDialog';
+import { LaserStroke, pruneLasers } from './utils/laser';
 import { SYNC_KEY, SyncResult, hashBook, loadMemo, saveMemo, syncFolder } from './utils/folderSync';
 import { fitsInQr, qrMatrix, qrSvg } from './utils/qr';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
@@ -211,13 +212,14 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   const selRef = useRef<CanvasItem | null>(null);
+  const laserRef = useRef<LaserStroke[]>([]);
   const selectedItemsRef = useRef<CanvasItem[]>([]);
   const clipRef = useRef<CanvasItem[] | null>(null);
 
   // Active pointer interaction refs
   const pointersRef = useRef<Map<number, [number, number]>>(new Map());
   const modeRef = useRef<
-    0 | 'draw' | 'pan' | 'pinch' | 'erase' | 'move' | 'resize' | 'marquee' | 'text' | 'snapped'
+    0 | 'draw' | 'pan' | 'pinch' | 'erase' | 'move' | 'resize' | 'marquee' | 'text' | 'snapped' | 'laser'
   >(0);
   const curStrokeOrShapeRef = useRef<StrokeItem | ShapeItem | null>(null);
   const pinchRef = useRef<{ x: number; y: number; d: number } | null>(null);
@@ -511,6 +513,11 @@ export default function App() {
 
     const frame = () => {
       syncCanvasSize();
+      // While a laser line is fading the scene is redrawn every frame; the last redraw clears it.
+      if (laserRef.current.length) {
+        pruneLasers(laserRef.current, performance.now());
+        dirtyRef.current = true;
+      }
       if (dirtyRef.current && canvasRef.current) {
         dirtyRef.current = false;
         const { book, page } = getActiveMutators();
@@ -526,6 +533,7 @@ export default function App() {
             accentColor: appAccent(themeRef.current),
             selectedItems: selectedItemsRef.current,
             livePred: predRef.current,
+            lasers: laserRef.current,
             primarySelection: selRef.current,
             eraserCursor: erCursor,
             eraserRadius: erRadius,
@@ -550,20 +558,73 @@ export default function App() {
   }, [getActiveMutators]);
 
   // Tool & Color actions
+  // Which tool's settings are open. On phones, tapping the tool that is already selected opens them.
+  const [toolMenu, setToolMenu] = useState<string | null>(null);
+  const closeToolMenu = useCallback(() => setToolMenu(null), []);
   const selectTool = useCallback(
     (t: ToolId) => {
       if (t === 'shape') {
+        setToolMenu(null);
         setTool(lastShape);
         setShapeMenuOpen((o) => !o);
         clearSelection();
         return;
       }
+      if (matchMedia('(max-width: 767px)').matches && toolRef.current === t && ['pen', 'hl', 'tx', 'laser', 'er'].includes(t)) {
+        setShapeMenuOpen(false);
+        setToolMenu((m) => (m === t ? null : t));
+        return;
+      }
+      setToolMenu(null);
       setShapeMenuOpen(false);
       setTool(t);
       clearSelection();
     },
     [clearSelection, lastShape]
   );
+
+  // Change style: recolour, resize or change the pen type of the selected items (one undo step per change).
+  const [styleTick, setStyleTick] = useState(0);
+  const restyle = useCallback(
+    (patch: { c?: string; w?: number; b?: string }) => {
+      const items = selectedItemsRef.current.length ? selectedItemsRef.current : selRef.current ? [selRef.current] : [];
+      if (!items.length) return;
+      pushUndoSnapshot();
+      for (const it of items) {
+        if (it.t === 's') {
+          if (patch.c) it.c = patch.c;
+          if (patch.w) it.w = patch.w;
+          if (patch.b === 'fn' || patch.b === 'pc' || patch.b === 'mk') it.b = patch.b;
+        } else if (it.t === 'h') {
+          if (patch.c) it.c = patch.c;
+          if (patch.w) it.w = patch.w;
+        } else if (it.t === 't') {
+          if (patch.c) it.c = patch.c;
+        }
+      }
+      dirtyRef.current = true;
+      scheduleSave(true);
+      setStyleTick((n) => n + 1);
+    },
+    [pushUndoSnapshot, scheduleSave]
+  );
+  const changeStyle = useCallback(() => {
+    const has = selectedItemsRef.current.length > 0 || !!selRef.current;
+    if (!has) {
+      setToolMenu(null);
+      setTool('sel');
+      flashStatus('Pick items with the Select tool first, then tap Style');
+      return;
+    }
+    setShapeMenuOpen(false);
+    setToolMenu((m) => (m === 'style' ? null : 'style'));
+  }, [flashStatus]);
+  const styleBase = useMemo(() => {
+    const it = selectedItemsRef.current[0] || selRef.current;
+    if (!it || (it.t !== 's' && it.t !== 'h' && it.t !== 't')) return null;
+    return { c: it.c, w: it.t === 't' ? sizeRef.current : it.w, b: it.t === 's' && it.b ? it.b : 'fn' };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toolMenu, styleTick]);
 
   const selectShape = useCallback(
     (k: ShapeKind) => {
@@ -1828,6 +1889,13 @@ export default function App() {
       dirtyRef.current = true;
       return;
     }
+    if (toolRef.current === 'laser') {
+      // The laser pointer only points: nothing is saved, nothing goes into undo.
+      modeRef.current = 'laser';
+      laserRef.current.push({ c: prefsRef.current.lc || '#ff3b30', pts: [[w[0], w[1], performance.now()]] });
+      dirtyRef.current = true;
+      return;
+    }
     if (toolRef.current === 'pen' || toolRef.current === 'hl') {
       touchRedoRef.current = redoRef.current; // a two/three-finger tap must not cost the redo history
       pushUndoSnapshot();
@@ -1970,6 +2038,18 @@ export default function App() {
     }
     if (pointersRef.current.size > 1) return;
 
+    if (modeRef.current === 'laser') {
+      const s = laserRef.current[laserRef.current.length - 1];
+      if (s) {
+        const ev = (e.nativeEvent as PointerEvent).getCoalescedEvents?.() ?? [];
+        for (const c of ev.length ? ev : [e.nativeEvent as PointerEvent]) {
+          const lw = toWorld(c.clientX, c.clientY, r.left, r.top, page.view);
+          s.pts.push([lw[0], lw[1], performance.now()]);
+        }
+      }
+      dirtyRef.current = true;
+      return;
+    }
     if (modeRef.current === 'pan') {
       page.view.x += e.clientX - prev[0];
       page.view.y += e.clientY - prev[1];
@@ -2092,6 +2172,11 @@ export default function App() {
     pointersRef.current.delete(e.pointerId);
     if (pointersRef.current.size) return;
     predRef.current = null;
+    if (modeRef.current === 'laser') {
+      modeRef.current = 0;
+      gestureRef.current = null;
+      return;
+    }
     const tap = gestureRef.current;
     gestureRef.current = null;
     if (tap && !tap.moved && tap.max >= 2 && tap.max <= 3 && performance.now() - tap.t < 350 && e.pointerType === 'touch') {
@@ -2911,6 +2996,23 @@ export default function App() {
               savePrefs(next);
               setPrefs(next);
             }}
+            toolMenu={toolMenu}
+            brush={prefs.br || 'fn'}
+            laserColor={prefs.lc || '#ff3b30'}
+            styleBase={styleBase}
+            onBrush={(br) => {
+              const next = { ...prefs, br };
+              savePrefs(next);
+              setPrefs(next);
+            }}
+            onLaserColor={(lc) => {
+              const next = { ...prefs, lc };
+              savePrefs(next);
+              setPrefs(next);
+            }}
+            onCloseMenu={closeToolMenu}
+            onChangeStyle={changeStyle}
+            onRestyle={restyle}
             onSetEraserSize={(es) => {
               const next = { ...prefs, es };
               savePrefs(next);

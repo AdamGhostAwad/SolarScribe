@@ -1,3 +1,10 @@
+## What's new in 2.5.0
+
+- **A new phone toolbar, like Samsung Notes.** One slim row (about 38 px) that scrolls sideways, with arrow buttons at its edges so it is obvious there is more. Tap a tool to select it; **tap the selected tool again to open its settings**: the pen opens pen type, colours (with green), and thickness; the highlighter and text open colours; the laser opens its colours; the eraser and shapes open theirs. Image, group, style and the full settings sit at the end of the row.
+- **Change style.** Select items, tap Style (the brush icon), and change their colour, thickness or pen type. Each change is one undo step.
+- **Laser pointer** (tool 8 on desktop, or the last tool before Image on phones). Draw to point at something; the line glows, fades after about two seconds, and is never saved.
+- Desktop keeps its toolbar and gains the Laser tool and a Style button.
+
 ## What's new in 2.4.2
 
 - **A better phone toolbar.** It is about a fifth slimmer (68 px instead of 86 px on a 393 px screen). Nothing hides behind a sideways scroll any more: image insert, group and pen settings moved up next to the tools, and the three pen sizes now sit beside the colours.

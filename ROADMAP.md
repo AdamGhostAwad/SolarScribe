@@ -7,6 +7,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.5.0:** Samsung-Notes-style phone toolbar (one scrolling row, settings open from the selected tool), Change style for selected items, laser pointer. Browser tests cover the toolbar, popovers, laser fade and restyle with undo.
 - **2.4.2:** phone toolbar redesign (slimmer, no hidden controls, green preset, favourites in Pen settings on phones). Browser tests check it at 393 and 360 px wide.
 - **2.4.1:** ink drawing restored to exactly the 2.0.1 behaviour (the 2.3.0 Windows canvas change and the 2.3.1 live-tip change caused the twitching and were reverted).
 - **2.4.0:** Windows contrast-theme support, WCAG AA contrast fixes, offline-tools indicator, `solarscribe://` desktop links, fixed download names, browser test suite (offline reload, drawing persistence, keyboard, axe-core, forced colors) in CI, winget package submitted for review (pull request microsoft/winget-pkgs#513133; `winget install AdamGhostAwad.Solarscribe` works only after Microsoft's checks pass and it is merged).
@@ -22,6 +23,10 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **The app and the website cannot literally share one storage** (each has private browser storage). Folder sync (2.3.0) keeps them in step through a folder. Not available on Android yet; untested against real Drive/OneDrive timing and conflicts.
 - The Android back button and on-screen keyboard behaviour in immersive mode have not been checked on a device.
 - The PDF page cap (120 pages) and the link size cap (about 30,000 characters) are fixed limits with no setting.
+
+## Needs your testing (2.5.0)
+- **New phone toolbar and laser on a real phone and a real stylus:** does tap-the-selected-tool feel natural, are the popovers reachable with one hand, is two seconds the right laser fade time (`LASER_LIFE` in `src/utils/laser.ts`).
+- **Change style** works on strokes, shapes and text colour. Highlighter strokes ignore pen type. Tell us what else you want it to change (text size, fill, stroke style).
 
 ## Needs your testing (2.4.2)
 - **Phone toolbar** on a real phone: reach, size of touch targets (the smallest phones, 320 px wide, have swatches of about 21 px), and whether favourite pens in Pen settings feel right.
