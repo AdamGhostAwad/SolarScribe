@@ -1,3 +1,10 @@
+## What's new in 2.5.1
+
+- **The phone toolbar sits higher.** It floats about 24 px above the bottom edge instead of touching it.
+- **No separate pen settings button on phones.** Everything is in the tool you are using: tap the selected **Pen** for favourite pens (add or remove), pen type (Smooth ink, Classic, Pencil, Marker), thickness with a number and a live preview, colours with a colour wheel, ink smoothing, Auto-shape, Palm rejection, two-finger undo and scribble-to-erase. **Text** holds handwriting-to-text (auto-convert, font, language, online or on-device, offline tools). **Eraser** gained "Highlighter only". **Laser** has colour and fade time.
+- **A better laser pointer.** It is now one smooth glowing ribbon that tapers as it fades (it looked like joined dots before), and it lasts 4 seconds. You can set 2 to 8 seconds.
+- The brush icon at the end of the row is **Change style**: select ink first, then change its colour, thickness or pen type.
+
 ## What's new in 2.5.0
 
 - **A new phone toolbar, like Samsung Notes.** One slim row (about 38 px) that scrolls sideways, with arrow buttons at its edges so it is obvious there is more. Tap a tool to select it; **tap the selected tool again to open its settings**: the pen opens pen type, colours (with green), and thickness; the highlighter and text open colours; the laser opens its colours; the eraser and shapes open theirs. Image, group, style and the full settings sit at the end of the row.

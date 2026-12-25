@@ -611,7 +611,7 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
 };
 
 /** Shows whether handwriting-to-text and PDF import will work without internet, and lets you download them. */
-function OfflineStatus() {
+export function OfflineStatus() {
   const [ready, setReady] = useState(offlineReady());
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);

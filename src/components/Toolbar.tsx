@@ -1,10 +1,11 @@
 /* Solarscribe · © 2026 AdamGhostAwad · All rights reserved · origin:baf465de7d920f28f0c0d3102176db859f57c8fa96c967d3d0974b7b27dadf46 */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActiveTool, FavoritePen, ShapeKind, ToolId } from '../types/solarscribe';
+import { ActiveTool, FavoritePen, Prefs, ShapeKind, ToolId } from '../types/solarscribe';
 import { SSMotion } from '../utils/motion';
 import { COLS, isShapeTool, SHAPES, SIZES, TOOLS } from '../utils/theme';
 import { AnimatedPresence } from './AnimatedPresence';
 import { ToolIcon } from './Icons';
+import { ToolOptionsPopup } from './ToolMenus';
 
 interface ToolbarProps {
   activeTool: ActiveTool;
@@ -38,6 +39,8 @@ interface ToolbarProps {
   onCloseMenu: () => void;
   onChangeStyle: () => void;
   onRestyle: (patch: { c?: string; w?: number; b?: string }) => void;
+  prefs: Prefs;
+  onUpdatePrefs: (patch: Partial<Prefs>, msg?: string) => void;
 }
 
 const ShapePickerPopup: React.FC<{
@@ -62,7 +65,7 @@ const ShapePickerPopup: React.FC<{
 
   return (
     <div
-      className={`absolute z-20 bottom-[72px] max-md:bottom-[114px] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] ${
+      className={`absolute z-20 bottom-[72px] max-md:bottom-[calc(max(8px,var(--sb))+72px)] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] ${
         exiting ? 'pointer-events-none' : ''
       }`}
     >
@@ -108,104 +111,6 @@ const ShapePickerPopup: React.FC<{
   );
 };
 
-const LASER_COLORS = ['#ff3b30', '#34c759', '#2f7bff', '#ffcc00', '#d93a9e'];
-const BRUSHES: [string, string][] = [
-  ['fn', 'Fountain'],
-  ['pc', 'Pencil'],
-  ['mk', 'Marker'],
-];
-
-/** Settings of one tool (or of the Change style action). Opens above the toolbar. */
-const ToolOptionsPopup: React.FC<{
-  kind: string;
-  color: string;
-  size: number;
-  brush: string;
-  laserColor: string;
-  exiting: boolean;
-  onExited: () => void;
-  onPickColor: (c: string) => void;
-  onPickSize: (s: number) => void;
-  onPickBrush: (b: string) => void;
-  onLaserColor: (c: string) => void;
-  onCustomColor?: () => void;
-  onMore: () => void;
-}> = ({ kind, color, size, brush, laserColor, exiting, onExited, onPickColor, onPickSize, onPickBrush, onLaserColor, onCustomColor, onMore }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const onExitedRef = useRef(onExited);
-  onExitedRef.current = onExited;
-  useEffect(() => {
-    const el = ref.current;
-    if (!exiting) SSMotion.popIn(el, { y: 10, scale: 0.94, origin: 'bottom center', duration: 0.26 });
-    else SSMotion.popOut(el, () => onExitedRef.current(), { y: 8, scale: 0.95, duration: 0.16 });
-  }, [exiting]);
-
-  const titles: Record<string, string> = { pen: 'Pen', hl: 'Highlighter', tx: 'Text colour', laser: 'Laser pointer', style: 'Change style of the selection' };
-  const showBrush = kind === 'pen' || kind === 'style';
-  const showColors = kind !== 'laser';
-  const showSize = kind === 'pen' || kind === 'hl' || kind === 'style';
-  const isCustom = !(COLS as readonly string[]).includes(color);
-  return (
-    <div className={`absolute z-20 bottom-[72px] max-md:bottom-[64px] left-1/2 -translate-x-1/2 w-[min(360px,calc(100%-16px))] ${exiting ? 'pointer-events-none' : ''}`}>
-      <div id="topt" ref={ref} role="group" aria-label={`${titles[kind] || 'Tool'} settings`} className="ss-surface ss-anim flex flex-col gap-2.5 p-3 rounded-[24px]">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">{titles[kind]}</div>
-        {showBrush && (
-          <div className="flex gap-1.5" role="group" aria-label="Pen type">
-            {BRUSHES.map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={brush === k} onClick={() => onPickBrush(k)}
-                className={`ss-focus flex-1 min-h-[36px] rounded-full text-[12px] font-medium cursor-pointer transition-colors ${brush === k ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] border border-[var(--bd)] bg-transparent'}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        {showColors && (
-          <div className="flex items-center justify-between gap-1" role="group" aria-label="Colour">
-            {COLS.map((c) => (
-              <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={c === color} onClick={() => onPickColor(c)}
-                className={`ss-focus w-8 h-8 rounded-full cursor-pointer border border-black/15 ${c === color ? 'ring-2 ring-offset-2 ring-[var(--ac)] ring-offset-[var(--card,transparent)]' : ''}`}
-                style={{ background: c === 'ink' ? 'linear-gradient(135deg,#1d1d1f 50%,#f5f5f7 50%)' : c }} />
-            ))}
-            {onCustomColor && (
-              <button type="button" aria-label="Custom colour" aria-pressed={isCustom} onClick={onCustomColor}
-                className={`ss-focus w-8 h-8 rounded-full cursor-pointer border border-black/15 ${isCustom ? 'ring-2 ring-offset-2 ring-[var(--ac)]' : ''}`}
-                style={{ background: isCustom ? color : 'conic-gradient(#f43,#fa3,#fe5,#4d6,#3cf,#35f,#a3f,#f4a,#f43)' }} />
-            )}
-          </div>
-        )}
-        {kind === 'laser' && (
-          <>
-            <div className="flex items-center gap-3" role="group" aria-label="Laser colour">
-              {LASER_COLORS.map((c) => (
-                <button key={c} type="button" aria-label={`Laser colour ${c}`} aria-pressed={c === laserColor} onClick={() => onLaserColor(c)}
-                  className={`ss-focus w-9 h-9 rounded-full cursor-pointer border border-black/15 ${c === laserColor ? 'ring-2 ring-offset-2 ring-[var(--ac)]' : ''}`}
-                  style={{ background: c }} />
-              ))}
-            </div>
-            <p className="m-0 text-[12px] text-[var(--mu)]">Draw to point at something. The line fades after about two seconds and is never saved.</p>
-          </>
-        )}
-        {showSize && (
-          <div className="flex items-center gap-2" role="group" aria-label="Thickness">
-            {SIZES.map((s) => (
-              <button key={s} type="button" aria-label={`Size ${s}`} aria-pressed={size === s} onClick={() => onPickSize(s)}
-                className={`ss-focus w-10 h-10 rounded-full grid place-items-center cursor-pointer ${size === s ? 'bg-[var(--sel)]' : ''}`}>
-                <span className="rounded-full block bg-[var(--fg)]" style={{ width: 4 + s * 1.6, height: 4 + s * 1.6 }} />
-              </button>
-            ))}
-            <input type="range" min={1} max={24} value={size} onChange={(e) => onPickSize(Number(e.target.value))} aria-label="Thickness" className="flex-1 accent-[var(--ac)] cursor-pointer" />
-          </div>
-        )}
-        {(kind === 'pen' || kind === 'hl') && (
-          <button type="button" onClick={onMore} className="ss-focus self-start min-h-[36px] px-3 rounded-full border border-[var(--bd)] bg-transparent text-[var(--fg)] text-[12px] cursor-pointer">
-            More settings, favourites and handwriting
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
-
 const EraserOptionsPopup: React.FC<{
   eraserModePart: boolean;
   eraserSize: number;
@@ -213,7 +118,9 @@ const EraserOptionsPopup: React.FC<{
   onExited: () => void;
   onSetEraserPart: (part: boolean) => void;
   onSetEraserSize: (size: number) => void;
-}> = ({ eraserModePart, eraserSize, exiting, onExited, onSetEraserPart, onSetEraserSize }) => {
+  highlighterOnly: boolean;
+  onSetHighlighterOnly: (v: boolean) => void;
+}> = ({ eraserModePart, eraserSize, exiting, onExited, onSetEraserPart, onSetEraserSize, highlighterOnly, onSetHighlighterOnly }) => {
   const eraserPopRef = useRef<HTMLDivElement>(null);
 
   const onExitedRef = useRef(onExited);
@@ -230,7 +137,7 @@ const EraserOptionsPopup: React.FC<{
 
   return (
     <div
-      className={`absolute z-20 bottom-[72px] max-md:bottom-[114px] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] ${
+      className={`absolute z-20 bottom-[72px] max-md:bottom-[calc(max(8px,var(--sb))+72px)] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] ${
         exiting ? 'pointer-events-none' : ''
       }`}
     >
@@ -266,6 +173,20 @@ const EraserOptionsPopup: React.FC<{
           }`}
         >
           Whole item
+        </button>
+        <button
+          type="button"
+          aria-pressed={highlighterOnly}
+          onClick={(e) => {
+            SSMotion.springTap(e.currentTarget);
+            onSetHighlighterOnly(!highlighterOnly);
+          }}
+          title="Erase highlighter marks only"
+          className={`ss-focus px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+            highlighterOnly ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
+          }`}
+        >
+          Highlighter only
         </button>
         <div className="w-[1px] h-4 bg-[var(--bd)] mx-1 shrink-0" aria-hidden="true" />
         <input
@@ -314,6 +235,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onCloseMenu,
   onChangeStyle,
   onRestyle,
+  prefs,
+  onUpdatePrefs,
 }) => {
   const imgInputRef = useRef<HTMLInputElement>(null);
   const tb1Ref = useRef<HTMLDivElement>(null);
@@ -480,6 +403,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             onExited={finishExit}
             onSetEraserPart={onSetEraserPart}
             onSetEraserSize={onSetEraserSize}
+            highlighterOnly={!!prefs.eh}
+            onSetHighlighterOnly={(v) => onUpdatePrefs({ eh: v ? 1 : 0 })}
           />
         )}
       </AnimatedPresence>
@@ -495,6 +420,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               size={st ? styleBase?.w ?? size : size}
               brush={st ? styleBase?.b ?? brush : brush}
               laserColor={laserColor}
+              prefs={prefs}
+              favorites={favorites}
               exiting={exiting}
               onExited={finishExit}
               onPickColor={st ? (c) => onRestyle({ c }) : onSelectColor}
@@ -502,10 +429,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               onPickBrush={st ? (b) => onRestyle({ b }) : onBrush}
               onLaserColor={onLaserColor}
               onCustomColor={st ? undefined : onOpenCustomColor}
-              onMore={() => {
-                onCloseMenu();
-                onOpenPenSettings();
-              }}
+              onUpdatePrefs={onUpdatePrefs}
+              onUseFavorite={(i) => onUseFavorite(i, false)}
+              onSaveFavorite={onSaveFavorite}
             />
           );
         }}
@@ -516,7 +442,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         id="tb"
         role="toolbar"
         aria-label="Drawing tools"
-        className="ss-surface absolute z-20 bottom-3.5 left-1/2 -translate-x-1/2 md:rounded-full max-md:rounded-[28px] md:w-max md:max-w-[calc(100%-136px)] min-w-0 max-md:w-[calc(100%-16px)] max-md:max-w-none px-2.5 py-1.5 flex items-center max-md:flex-col max-md:items-stretch max-md:gap-0.5 max-md:px-2 max-md:py-[3px] max-md:bottom-[max(8px,var(--sb))]"
+        className="ss-surface absolute z-20 bottom-3.5 left-1/2 -translate-x-1/2 md:rounded-full max-md:rounded-[28px] md:w-max md:max-w-[calc(100%-136px)] min-w-0 max-md:w-[calc(100%-16px)] max-md:max-w-none px-2.5 py-1.5 flex items-center max-md:flex-col max-md:items-stretch max-md:gap-0.5 max-md:px-2 max-md:py-[3px] max-md:bottom-[calc(max(8px,var(--sb))+16px)]"
       >
         {/* Group 1: Tools with GSAP sliding active indicator */}
         <div
@@ -557,7 +483,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               {imageBtn}
               {groupBtn}
               {styleBtn}
-              {settingsBtn}
             </>
           )}
         </div>

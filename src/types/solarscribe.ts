@@ -195,6 +195,7 @@ export interface Prefs {
   br: string; // pen style: 'ink' classic | 'fn' smooth ink | 'pc' pencil | 'mk' marker
   pm: number; // palm rejection: ignore touches while a pen is near (0|1)
   lc: string; // laser pointer colour
+  lt: number; // laser pointer fade time in seconds (2 to 8)
   rm: number; // handwriting recognition: 1 = may use Google online recognition, 0 = on-device only
   rl: string; // recognition language: 'mix' (Arabic + English together) | 'en' | 'ar'
 }

@@ -61,7 +61,7 @@ import { importPdfFile, recognizeHandwriting, recogDebug, resolveRecogLang } fro
 import { autoWarmOffline, warmOffline } from './utils/offline';
 import { checkAppUpdate } from './utils/updateCheck';
 import { QrDialog } from './components/QrDialog';
-import { LaserStroke, pruneLasers } from './utils/laser';
+import { LaserStroke, pruneLasers, setLaserLife } from './utils/laser';
 import { SYNC_KEY, SyncResult, hashBook, loadMemo, saveMemo, syncFolder } from './utils/folderSync';
 import { fitsInQr, qrMatrix, qrSvg } from './utils/qr';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
@@ -560,6 +560,7 @@ export default function App() {
   // Tool & Color actions
   // Which tool's settings are open. On phones, tapping the tool that is already selected opens them.
   const [toolMenu, setToolMenu] = useState<string | null>(null);
+  useEffect(() => setLaserLife((prefs.lt || 4) * 1000), [prefs.lt]);
   const closeToolMenu = useCallback(() => setToolMenu(null), []);
   const selectTool = useCallback(
     (t: ToolId) => {
@@ -2995,6 +2996,13 @@ export default function App() {
               const next = { ...prefs, em: part ? 1 : 0 };
               savePrefs(next);
               setPrefs(next);
+            }}
+            prefs={prefs}
+            onUpdatePrefs={(patch, msg) => {
+              const next = { ...prefs, ...patch };
+              savePrefs(next);
+              setPrefs(next);
+              if (msg) flashStatus(msg);
             }}
             toolMenu={toolMenu}
             brush={prefs.br || 'fn'}

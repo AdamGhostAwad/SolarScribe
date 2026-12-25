@@ -178,6 +178,7 @@ export const DEFAULT_PREFS: Prefs = {
   rm: 1,
   rl: 'mix',
   lc: '#ff3b30',
+  lt: 4,
   pm: 1,
   br: 'fn',
   tg: 1,

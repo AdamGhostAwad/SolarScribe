@@ -183,14 +183,16 @@ test('phone toolbar: one slim scrolling row, every tool reachable, arrows show t
       const tb = document.getElementById('tb'); const row = document.getElementById('tb1');
       const labels = [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') || b.title);
       const inView = [...row.querySelectorAll('button[data-t]')].slice(0, 6).every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
-      return { height: tb.getBoundingClientRect().height, scrolls: row.scrollWidth > row.clientWidth, labels, inView, arrow: !!document.querySelector('button[aria-label="Show more tools"]'), small: [...row.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 30).length };
+      return { gap: innerHeight - tb.getBoundingClientRect().bottom, height: tb.getBoundingClientRect().height, scrolls: row.scrollWidth > row.clientWidth, labels, inView, arrow: !!document.querySelector('button[aria-label="Show more tools"]'), small: [...row.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 30).length };
     });
     assert.ok(m.height <= 52, `toolbar is ${m.height}px tall at ${w}px wide`);
     assert.ok(m.scrolls, 'the row should scroll sideways');
     assert.ok(m.arrow, 'no visible arrow showing that there are more tools');
     assert.ok(m.inView, 'the first six tools are not all visible');
+    assert.ok(!m.labels.some((l) => l === 'Pen settings'), 'the separate pen settings button should not be on phones');
+    assert.ok(m.gap >= 20, `the toolbar is only ${m.gap}px above the bottom edge`);
     assert.equal(m.small, 0, 'a toolbar button is too short to tap');
-    for (const want of ['Select', 'Hand', 'Pen', 'Highlighter', 'Eraser', 'Text', 'Shapes', 'Laser pointer', 'Insert image', 'Group selected items', 'Change style of the selected items', 'Pen settings']) {
+    for (const want of ['Select', 'Hand', 'Pen', 'Highlighter', 'Eraser', 'Text', 'Shapes', 'Laser pointer', 'Insert image', 'Group selected items', 'Change style of the selected items']) {
       assert.ok(m.labels.some((l) => l && l.startsWith(want)), `missing from the toolbar: ${want}`);
     }
     await page.evaluate(() => document.querySelector('button[aria-label="Show more tools"]').click());
@@ -207,7 +209,10 @@ test('phone: tapping the selected tool opens its settings; green is a preset and
   await sleep(600);
   assert.ok(await page.$('#topt'), 'pen settings did not open');
   const names = await page.evaluate(() => [...document.querySelectorAll('#topt button')].map((b) => b.getAttribute('aria-label') || b.textContent.trim()));
-  for (const want of ['Fountain', 'Pencil', 'Marker', 'Colour #3ed26b', 'Size 2', 'Size 4', 'Size 8']) assert.ok(names.includes(want), `pen settings lack: ${want}`);
+  for (const want of ['Smooth ink', 'Classic', 'Pencil', 'Marker', 'Colour #3ed26b', 'Size 2', 'Size 4', 'Size 8', 'Add the current pen to favourites']) assert.ok(names.includes(want), `pen menu lacks: ${want}`);
+  const text = await page.evaluate(() => document.getElementById('topt').innerText);
+  for (const want of ['Favourite pens', 'Pen type', 'Thickness', 'Colour', 'Ink smoothing', 'Auto-shape', 'Palm rejection', 'Scribble to erase']) assert.ok(text.includes(want), `pen menu has no "${want}" section`);
+  assert.ok(!/More settings/i.test(text), 'the pen menu should not send you to another settings screen');
   await tap(page, '#topt button[aria-label="Colour #3ed26b"]');
   await page.mouse.click(60, 140); // tap outside closes it
   await sleep(500);
@@ -223,16 +228,21 @@ test('phone: tapping the selected tool opens its settings; green is a preset and
   await page.close();
 });
 
-test('laser pointer draws a line that fades away and is never saved', async () => {
+test('laser pointer draws a smooth line that lasts a few seconds, then fades away, and is never saved', async () => {
   const { page } = await open('/', { width: 1100, height: 700 });
   await page.keyboard.press('8');
   await sleep(300);
   await scribble(page, 400, 450);
   await sleep(150);
-  const fresh = await px(page, 'r > 200 && g < 110 && b < 110');
-  await sleep(2600);
-  const later = await px(page, 'r > 200 && g < 110 && b < 110');
+  const rule = 'r > 200 && g < 110 && b < 110';
+  const fresh = await px(page, rule);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 360, y: 380, width: 280, height: 140 } });
+  await sleep(2000);
+  const mid = await px(page, rule);
+  await sleep(3200);
+  const later = await px(page, rule);
   assert.ok(fresh > 500, `laser line not drawn (${fresh})`);
+  assert.ok(mid > fresh * 0.1, `the laser line vanished too soon (${fresh} -> ${mid} after 2 s)`);
   assert.ok(later < fresh * 0.1, `laser line did not fade (${fresh} -> ${later})`);
   const undoDisabled = await page.evaluate(() => document.querySelector('button[aria-label^="Undo"]')?.disabled ?? true);
   assert.ok(undoDisabled, 'the laser line was put into undo');
