@@ -507,6 +507,16 @@ export const PenSettingsPanel: React.FC<PenSettingsPanelProps> = ({
                 />
               </div>
             ))}
+            <Dropdown
+              label="Ink speed"
+              value={(prefs.ll || 'auto') as string}
+              options={[
+                { value: 'auto', label: 'Automatic (recommended)' },
+                { value: 'on', label: 'Fastest (can darken big windows on some PCs)' },
+                { value: 'off', label: 'Compatible (slightly slower)' },
+              ]}
+              onChange={(v) => onUpdatePrefs({ ll: v as string })}
+            />
           </section>
 
           <section aria-label="Converted text" className="flex flex-col gap-1.5 pt-2 border-t border-[var(--bd)]">

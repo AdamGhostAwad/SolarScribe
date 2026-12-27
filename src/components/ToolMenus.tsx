@@ -165,6 +165,16 @@ export const ToolOptionsPopup: React.FC<ToolMenuProps> = (p) => {
             {tog('Palm rejection', 'Ignore touches while the pen is near', 'pm')}
             {tog('Two-finger tap to undo', 'Three fingers to redo', 'tg')}
             {tog('Scribble to erase', 'Scratch over ink to remove it', 'sc')}
+            <Dropdown
+              label="Ink speed"
+              value={(prefs.ll || 'auto') as string}
+              options={[
+                { value: 'auto', label: 'Automatic (recommended)' },
+                { value: 'on', label: 'Fastest (can darken big windows on some PCs)' },
+                { value: 'off', label: 'Compatible (slightly slower)' },
+              ]}
+              onChange={(v) => p.onUpdatePrefs({ ll: v as string })}
+            />
           </section>
         )}
 

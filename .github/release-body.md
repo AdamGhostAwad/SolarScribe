@@ -1,3 +1,9 @@
+## What's new in 2.5.2
+
+- **Darkened screen in large windows (Windows):** the ink canvas used the browser's low-latency mode, which on some Windows graphics drivers tints the screen when the window is large. Automatic mode now uses the compatible canvas on Windows in large windows and low latency in smaller ones, and switches as you resize. You can force either in the pen menu or Pen settings → **Ink speed** (Automatic / Fastest / Compatible). This is a workaround for a driver problem I could not reproduce, so please tell me if the tint still appears and which window size it starts at.
+- **Eraser menu on phones** is now a card that fits the screen, with a size label and a "Highlighter only" switch.
+- **Style** (the icon with a squiggle and a dot) changes the colour, thickness or pen type of ink you have selected. If nothing is selected, tapping it switches to Select and tells you to drag a box around the ink; the style menu then opens by itself.
+
 ## What's new in 2.5.1
 
 - **The phone toolbar sits higher.** It floats about 24 px above the bottom edge instead of touching it.

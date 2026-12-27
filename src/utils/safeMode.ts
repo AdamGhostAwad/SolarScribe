@@ -16,3 +16,22 @@ export function safeGraphics(): boolean {
     return false;
   }
 }
+
+/** Window area (CSS pixels squared) above which Windows computers use the compatible ink canvas in Automatic mode. */
+export const LARGE_INK_AREA = 1_100_000;
+
+/**
+ * Whether the ink canvas should use the browser's low-latency mode ("desynchronized"). It follows the pen
+ * fastest, but on some Windows graphics drivers it darkens the screen when the window is large. Automatic
+ * mode therefore uses it everywhere except large Windows windows, with a margin so a window sitting near
+ * the limit does not flip back and forth. 'on' and 'off' force the choice; safe graphics mode turns it off.
+ */
+export function inkLowLatency(mode: string | undefined, w: number, h: number, current: boolean | null, ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : '', safe: boolean = safeGraphics()): boolean {
+  if (safe || mode === 'off') return false;
+  if (mode === 'on') return true;
+  if (!/Windows/i.test(ua)) return true;
+  const area = w * h;
+  if (area > LARGE_INK_AREA) return false;
+  if (area < LARGE_INK_AREA * 0.85) return true;
+  return current ?? true;
+}

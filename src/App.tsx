@@ -62,6 +62,7 @@ import { autoWarmOffline, warmOffline } from './utils/offline';
 import { checkAppUpdate } from './utils/updateCheck';
 import { QrDialog } from './components/QrDialog';
 import { LaserStroke, pruneLasers, setLaserLife } from './utils/laser';
+import { inkLowLatency } from './utils/safeMode';
 import { SYNC_KEY, SyncResult, hashBook, loadMemo, saveMemo, syncFolder } from './utils/folderSync';
 import { fitsInQr, qrMatrix, qrSvg } from './utils/qr';
 import { inChristmasSeason, toggleChristmas, useXmas } from './utils/christmas';
@@ -559,6 +560,19 @@ export default function App() {
 
   // Tool & Color actions
   // Which tool's settings are open. On phones, tapping the tool that is already selected opens them.
+  // Low-latency ink canvas: chosen by window size on Windows (see inkLowLatency). Changing it replaces the canvas element.
+  const [ll, setLl] = useState(() => inkLowLatency(loadPrefs().ll, window.innerWidth, window.innerHeight, null));
+  useEffect(() => {
+    const check = () => {
+      const cv = canvasRef.current;
+      if (!cv || modeRef.current) return; // never swap the canvas in the middle of a stroke
+      setLl((cur) => inkLowLatency(prefs.ll, cv.clientWidth, cv.clientHeight, cur));
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [prefs.ll]);
+  const stylePendingRef = useRef(false);
   const [toolMenu, setToolMenu] = useState<string | null>(null);
   useEffect(() => setLaserLife((prefs.lt || 4) * 1000), [prefs.lt]);
   const closeToolMenu = useCallback(() => setToolMenu(null), []);
@@ -576,6 +590,7 @@ export default function App() {
         setToolMenu((m) => (m === t ? null : t));
         return;
       }
+      stylePendingRef.current = false;
       setToolMenu(null);
       setShapeMenuOpen(false);
       setTool(t);
@@ -612,14 +627,15 @@ export default function App() {
   const changeStyle = useCallback(() => {
     const has = selectedItemsRef.current.length > 0 || !!selRef.current;
     if (!has) {
+      stylePendingRef.current = true;
       setToolMenu(null);
       setTool('sel');
-      flashStatus('Pick items with the Select tool first, then tap Style');
+      showToast('Style changes ink you have selected. Drag a box around the ink you want to change, and the style menu opens.', undefined, undefined, 6000);
       return;
     }
     setShapeMenuOpen(false);
     setToolMenu((m) => (m === 'style' ? null : 'style'));
-  }, [flashStatus]);
+  }, [showToast]);
   const styleBase = useMemo(() => {
     const it = selectedItemsRef.current[0] || selRef.current;
     if (!it || (it.t !== 's' && it.t !== 'h' && it.t !== 't')) return null;
@@ -1468,7 +1484,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', redo);
       window.removeEventListener('focus', redo);
     };
-  }, [requestDraw]);
+  }, [requestDraw, ll]);
 
   // ---- Two-way folder sync (see utils/folderSync.ts)
   const syncBusy = useRef(false);
@@ -2277,6 +2293,10 @@ export default function App() {
       marqueeRef.current = null;
     }
 
+    if (stylePendingRef.current && (selectedItemsRef.current.length > 0 || selRef.current)) {
+      stylePendingRef.current = false;
+      setToolMenu('style');
+    }
     if (modeRef.current && modeRef.current !== 'text' && modeRef.current !== 'marquee') {
       scheduleSave(true);
     }
@@ -2907,6 +2927,8 @@ export default function App() {
                     ? 'text'
                     : 'var(--ss-cur-draw, crosshair)',
             }}
+            key={ll ? 'ink-ll' : 'ink-sync'}
+            data-ll={ll ? '1' : '0'}
             className="absolute inset-0 w-full h-full touch-none select-none"
           />
 

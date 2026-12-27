@@ -137,7 +137,7 @@ const EraserOptionsPopup: React.FC<{
 
   return (
     <div
-      className={`absolute z-20 bottom-[72px] max-md:bottom-[calc(max(8px,var(--sb))+72px)] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] ${
+      className={`absolute z-20 bottom-[72px] max-md:bottom-[calc(max(8px,var(--sb))+72px)] left-1/2 -translate-x-1/2 max-w-[calc(100%-24px)] max-md:w-[min(380px,calc(100%-16px))] max-md:max-w-none ${
         exiting ? 'pointer-events-none' : ''
       }`}
     >
@@ -146,8 +146,9 @@ const EraserOptionsPopup: React.FC<{
         ref={eraserPopRef}
         role="group"
         aria-label="Eraser options"
-        className="ss-surface ss-anim flex items-center gap-1 p-1.5 rounded-full"
+        className="ss-surface ss-anim flex items-center gap-1 p-1.5 rounded-full max-md:flex-wrap max-md:rounded-[24px] max-md:p-3 max-md:gap-2"
       >
+        <div className="md:hidden w-full text-[11px] font-semibold uppercase tracking-wide text-[var(--mu)]">Eraser</div>
         <button
           type="button"
           onClick={(e) => {
@@ -155,7 +156,7 @@ const EraserOptionsPopup: React.FC<{
             onSetEraserPart(true);
           }}
           title="Erase only what the eraser touches (Shift+E)"
-          className={`ss-focus px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+          className={`ss-focus px-3 py-1.5 max-md:flex-1 max-md:min-h-[40px] max-md:border max-md:border-[var(--bd)] rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
             eraserModePart ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
           }`}
         >
@@ -168,7 +169,7 @@ const EraserOptionsPopup: React.FC<{
             onSetEraserPart(false);
           }}
           title="Delete the whole item you touch (Shift+E)"
-          className={`ss-focus px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+          className={`ss-focus px-3 py-1.5 max-md:flex-1 max-md:min-h-[40px] max-md:border max-md:border-[var(--bd)] rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
             !eraserModePart ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
           }`}
         >
@@ -182,13 +183,14 @@ const EraserOptionsPopup: React.FC<{
             onSetHighlighterOnly(!highlighterOnly);
           }}
           title="Erase highlighter marks only"
-          className={`ss-focus px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+          className={`ss-focus px-3 py-1.5 max-md:w-full max-md:min-h-[40px] max-md:border max-md:border-[var(--bd)] rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
             highlighterOnly ? 'bg-[var(--ac)] text-white' : 'text-[var(--fg)] hover:bg-[var(--sel)]'
           }`}
         >
           Highlighter only
         </button>
-        <div className="w-[1px] h-4 bg-[var(--bd)] mx-1 shrink-0" aria-hidden="true" />
+        <div className="w-[1px] h-4 bg-[var(--bd)] mx-1 shrink-0 max-md:hidden" aria-hidden="true" />
+        <div className="md:hidden w-full flex items-center justify-between text-[12px] font-semibold text-[var(--fg)]"><span>Size</span><span className="ss-mono text-[var(--mu)]">{eraserSize}</span></div>
         <input
           id="erz"
           type="range"
@@ -198,7 +200,7 @@ const EraserOptionsPopup: React.FC<{
           onChange={(e) => onSetEraserSize(Number(e.target.value))}
           aria-label="Eraser size"
           title="Eraser size ([ and ])"
-          className="w-[82px] mx-2 accent-[var(--ac)] cursor-pointer"
+          className="w-[82px] mx-2 max-md:w-full max-md:mx-0 accent-[var(--ac)] cursor-pointer"
         />
       </div>
     </div>

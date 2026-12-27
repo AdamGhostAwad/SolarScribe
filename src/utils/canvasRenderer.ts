@@ -1,6 +1,5 @@
 /* Solarscribe · © 2026 AdamGhostAwad · All rights reserved · origin:baf465de7d920f28f0c0d3102176db859f57c8fa96c967d3d0974b7b27dadf46 */
 import { getStroke } from 'perfect-freehand';
-import { safeGraphics } from './safeMode';
 import { drawLasers, LaserStroke } from './laser';
 import {
   CanvasItem,
@@ -360,7 +359,8 @@ export function drawScene({
   onAsyncLoad,
 }: DrawSceneParams): void {
   // desynchronized: lets the browser paint ink straight to the screen for lower pen latency
-  const x = canvas.getContext('2d', { desynchronized: !safeGraphics() });
+  // The low-latency choice is made by the page (data-ll) before the canvas is first drawn on; see inkLowLatency.
+  const x = canvas.getContext('2d', { desynchronized: canvas.dataset.ll !== '0' });
   if (!x) return;
   const d = window.devicePixelRatio || 1;
   const v = page.view;

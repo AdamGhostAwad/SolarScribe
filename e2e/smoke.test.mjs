@@ -34,7 +34,7 @@ before(async () => {
 });
 after(async () => { await browser?.close().catch(() => {}); server?.kill(); });
 
-async function open(path = '/', { scheme = 'light', width = 1366, height = 768, mobile = false } = {}) {
+async function open(path = '/', { scheme = 'light', width = 1366, height = 768, mobile = false, keepConsent = false } = {}) {
   if (!browser.connected) browser = await launch(); // a crashed browser must not fail the tests after it
   let page;
   for (let i = 0; i < 3 && !page; i++) {
@@ -47,6 +47,13 @@ async function open(path = '/', { scheme = 'light', width = 1366, height = 768, 
   await page.setViewport({ width, height, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
   await page.goto(BASE + path, { waitUntil: 'networkidle0' });
   await sleep(800);
+  // The statistics question floats over the page; tests that draw dismiss it so it cannot cover the pen.
+  if (!keepConsent && path === '/') {
+    // It appears a moment after the page loads, so wait for it before closing it.
+    await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'No thanks'), { timeout: 5000 }).catch(() => {});
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'No thanks')?.click());
+    await sleep(150);
+  }
   return { page, errors };
 }
 const stroke = async (page) => {
@@ -144,7 +151,7 @@ test('keyboard: Tab moves through controls and every focus is visible', async ()
 test('accessibility (axe, WCAG 2 A/AA) has no violations on any page', async () => {
   for (const scheme of ['light', 'dark']) {
     for (const path of ['/', '/welcome.html', '/help.html', '/privacy.html', '/about.html']) {
-      const { page } = await open(path, { scheme });
+      const { page } = await open(path, { scheme, keepConsent: true });
       await page.evaluate(axeSrc);
       const bad = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v) => `${v.id}: ${v.nodes[0].target.join(' ')}`));
       assert.deepEqual(bad, [], `${path} (${scheme})`);
@@ -170,7 +177,7 @@ test('Windows contrast themes: colour swatches stay visible', async () => {
 const px = (page, rule) => page.evaluate((r) => {
   const c = document.querySelector('canvas'); const g = c.getContext('2d', { willReadFrequently: true });
   const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0;
-  for (let i = 0; i < d.length; i += 4) if (new Function('r', 'g', 'b', 'return ' + r)(d[i], d[i + 1], d[i + 2])) n++;
+  for (let i = 0; i < d.length; i += 4) if (new Function('r', 'g', 'b', 'a', 'return ' + r)(d[i], d[i + 1], d[i + 2], d[i + 3])) n++;
   return n;
 }, rule);
 const tap = (page, sel) => page.evaluate((q) => document.querySelector(q)?.click(), sel);
@@ -233,17 +240,22 @@ test('laser pointer draws a smooth line that lasts a few seconds, then fades awa
   await page.keyboard.press('8');
   await sleep(300);
   await scribble(page, 400, 450);
-  await sleep(150);
+  const t0 = Date.now();
   const rule = 'r > 200 && g < 110 && b < 110';
-  const fresh = await px(page, rule);
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 360, y: 380, width: 280, height: 140 } });
-  await sleep(2000);
-  const mid = await px(page, rule);
-  await sleep(3200);
-  const later = await px(page, rule);
+  const samples = [];
+  // Reading the canvas is slow on a build machine, so judge each reading by the time it was actually taken.
+  while (Date.now() - t0 < 5600) {
+    const n = await px(page, rule);
+    samples.push([(Date.now() - t0) / 1000, n]);
+    if (process.env.SHOT && samples.length === 1) await page.screenshot({ path: process.env.SHOT, clip: { x: 360, y: 380, width: 280, height: 140 } });
+    await sleep(250);
+  }
+  const fresh = samples[0][1];
   assert.ok(fresh > 500, `laser line not drawn (${fresh})`);
-  assert.ok(mid > fresh * 0.1, `the laser line vanished too soon (${fresh} -> ${mid} after 2 s)`);
-  assert.ok(later < fresh * 0.1, `laser line did not fade (${fresh} -> ${later})`);
+  const inside = samples.filter(([t]) => t > 1.2 && t < 3.2);
+  assert.ok(inside.length > 0 && inside.every(([, n]) => n > fresh * 0.1), `the laser line vanished too soon: ${JSON.stringify(samples)}`);
+  const last = samples[samples.length - 1];
+  assert.ok(last[0] > 5.2 && last[1] < fresh * 0.1, `laser line did not fade: ${JSON.stringify(samples)}`);
   const undoDisabled = await page.evaluate(() => document.querySelector('button[aria-label^="Undo"]')?.disabled ?? true);
   assert.ok(undoDisabled, 'the laser line was put into undo');
   await page.close();
@@ -253,12 +265,12 @@ test('Change style recolours the selected ink, and undo brings the old colour ba
   const { page } = await open('/', { width: 1100, height: 700 });
   await page.keyboard.press('3');
   await scribble(page, 400, 520);
-  await sleep(300);
+  await sleep(1200);
   const redRule = 'r > 200 && g < 110 && b < 110';
   assert.equal(await px(page, redRule) < 400, true, 'there is already red on the page');
   await page.keyboard.press('1'); // select tool
   await page.mouse.move(380, 470); await page.mouse.down(); await page.mouse.move(620, 580, { steps: 6 }); await page.mouse.up();
-  await sleep(300);
+  await sleep(800);
   await tap(page, 'button[aria-label="Change style of the selected items"]');
   await sleep(500);
   await tap(page, '#topt button[aria-label="Colour #ff5f4b"]');
@@ -276,5 +288,48 @@ test('desktop toolbar keeps the Group label, size dots and favourites', async ()
   const { page } = await open('/', { width: 1366, height: 768 });
   const labels = await page.evaluate(() => [...document.getElementById('tb').querySelectorAll('button')].map((b) => (b.textContent.trim() || b.getAttribute('aria-label') || '')));
   for (const want of ['Group', 'Size 2', 'Favourite pen 1', 'Pen settings', 'Insert image']) assert.ok(labels.some((l) => l.startsWith(want)), `desktop toolbar lost: ${want}`);
+  await page.close();
+});
+
+test('ink canvas: Windows big windows use the compatible canvas, smaller ones low latency, and drawing works in both', async () => {
+  const { page } = await open('/', { width: 1920, height: 1080 });
+  await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36');
+  await page.reload({ waitUntil: 'networkidle0' });
+  await sleep(900);
+  assert.equal(await page.evaluate(() => document.querySelector('canvas').dataset.ll), '0', 'a large Windows window should use the compatible canvas');
+  await page.setViewport({ width: 900, height: 700 });
+  await sleep(900);
+  assert.equal(await page.evaluate(() => document.querySelector('canvas').dataset.ll), '1', 'a smaller Windows window should use low latency');
+  const before = await px(page, 'a > 200 && r < 60 && g < 60 && b < 60');
+  await scribble(page, 420, 450);
+  await sleep(300);
+  assert.ok((await px(page, 'a > 200 && r < 60 && g < 60 && b < 60')) > before + 100, 'drawing did not work after the canvas switched');
+  await page.setViewport({ width: 1920, height: 1080 });
+  await sleep(900);
+  assert.equal(await page.evaluate(() => document.querySelector('canvas').dataset.ll), '0');
+  assert.ok((await px(page, 'a > 200 && r < 60 && g < 60 && b < 60')) > before + 100, 'the drawing disappeared when the canvas switched back');
+  await page.close();
+});
+
+test('phone eraser menu fits the screen and Style waits for a selection, then opens by itself', async () => {
+  for (const [w, h] of [[393, 851], [360, 740]]) {
+    const { page } = await open('/', { width: w, height: h, mobile: true });
+    await tap(page, '[data-t="er"]'); await sleep(400);
+    await tap(page, '[data-t="er"]'); await sleep(700);
+    const fit = await page.evaluate(() => { const e = document.getElementById('erp'); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth }; });
+    assert.ok(fit, `eraser menu did not open at ${w}px`);
+    assert.ok(fit.l >= 0 && fit.r <= fit.w, `eraser menu is wider than the screen at ${w}px (${Math.round(fit.l)} to ${Math.round(fit.r)} of ${fit.w})`);
+    await page.close();
+  }
+  const { page } = await open('/', { width: 1100, height: 700 });
+  await scribble(page, 420, 520);
+  await sleep(300);
+  await page.keyboard.press('3');
+  await tap(page, 'button[aria-label="Change style of the selected items"]'); // nothing selected yet
+  await sleep(500);
+  assert.equal(await page.$('#topt'), null, 'the style menu opened with nothing selected');
+  await page.mouse.move(390, 470); await page.mouse.down(); await page.mouse.move(640, 580, { steps: 6 }); await page.mouse.up();
+  await sleep(700);
+  assert.ok(await page.$('#topt'), 'the style menu did not open after selecting');
   await page.close();
 });
