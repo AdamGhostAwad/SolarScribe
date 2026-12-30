@@ -574,9 +574,13 @@ export default function App() {
     const ro = typeof ResizeObserver !== 'undefined' && cv ? new ResizeObserver(check) : null;
     if (ro && cv) ro.observe(cv);
     window.addEventListener('resize', check);
+    // The canvas may not exist yet when this runs (the app shows a loading state first), and window events can
+    // arrive before layout, so also re-check twice a second; it only reads two sizes.
+    const iv = window.setInterval(check, 500);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', check);
+      window.clearInterval(iv);
     };
   }, [prefs.ll, ll]);
   const stylePendingRef = useRef(false);

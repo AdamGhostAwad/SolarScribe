@@ -1,3 +1,7 @@
+## What's new in 2.5.4
+
+- The large-window ink switch (Windows) now also re-checks the drawing area's size twice a second, so it adapts whenever you resize or maximise, whatever events the browser sends.
+
 ## What's new in 2.5.3
 
 - The ink-speed switch for large Windows windows now follows the size of the drawing area itself (it watches the canvas), so it reacts reliably when you resize or maximise the window. Browser tests for it are now timing-proof.
