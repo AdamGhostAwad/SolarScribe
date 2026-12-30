@@ -7,6 +7,7 @@ Everything here is client-side or peer-to-peer: no Solarscribe server, no cost t
 - **2.1:** `.solarscribe` files, double-click to open, share a notebook as a link, bundled fonts, About / Help / Privacy pages, Offline note, skip link, search-engine text and structured data.
 - **2.1.1:** a tour and seven example notebooks replace the old welcome pages; pen settings rebuilt with menus and switches that match the app; a proper loading screen; the analytics question waits for the app.
 
+- **2.5.3:** the ink-speed window-size switch watches the canvas size (more reliable than the window resize event).
 - **2.5.2:** ink speed setting (Automatic uses a compatible canvas in large Windows windows to avoid the screen tint), eraser menu fits phones, Style opens its menu after you select ink.
 - **2.5.1:** phone toolbar raised, pen settings moved into the pen menu (no extra settings button), per-tool menus (Pen, Highlighter, Text, Eraser, Laser, Style), laser rebuilt as a smooth tapering ribbon with 2 to 8 s fade time.
 - **2.5.0:** Samsung-Notes-style phone toolbar (one scrolling row, settings open from the selected tool), Change style for selected items, laser pointer. Browser tests cover the toolbar, popovers, laser fade and restyle with undo.

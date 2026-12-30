@@ -569,9 +569,16 @@ export default function App() {
       setLl((cur) => inkLowLatency(prefs.ll, cv.clientWidth, cv.clientHeight, cur));
     };
     check();
+    // The canvas's own size is the truth: observe it (it fires after layout), and keep the window event as a backup.
+    const cv = canvasRef.current;
+    const ro = typeof ResizeObserver !== 'undefined' && cv ? new ResizeObserver(check) : null;
+    if (ro && cv) ro.observe(cv);
     window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, [prefs.ll]);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', check);
+    };
+  }, [prefs.ll, ll]);
   const stylePendingRef = useRef(false);
   const [toolMenu, setToolMenu] = useState<string | null>(null);
   useEffect(() => setLaserLife((prefs.lt || 4) * 1000), [prefs.lt]);

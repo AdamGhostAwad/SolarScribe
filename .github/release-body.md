@@ -1,3 +1,7 @@
+## What's new in 2.5.3
+
+- The ink-speed switch for large Windows windows now follows the size of the drawing area itself (it watches the canvas), so it reacts reliably when you resize or maximise the window. Browser tests for it are now timing-proof.
+
 ## What's new in 2.5.2
 
 - **Darkened screen in large windows (Windows):** the ink canvas used the browser's low-latency mode, which on some Windows graphics drivers tints the screen when the window is large. Automatic mode now uses the compatible canvas on Windows in large windows and low latency in smaller ones, and switches as you resize. You can force either in the pen menu or Pen settings → **Ink speed** (Automatic / Fastest / Compatible). This is a workaround for a driver problem I could not reproduce, so please tell me if the tint still appears and which window size it starts at.
